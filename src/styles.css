@@ -360,14 +360,29 @@ button.ghost {
   align-items: center;
 }
 
-.posture-cam {
+.posture-cam-slot {
   position: relative;
+  width: 96px;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.posture-cam {
+  position: absolute;
+  inset: 0;
   width: 96px;
   height: 72px;
   border-radius: 10px;
   overflow: hidden;
   background: #1c1b18;
-  flex-shrink: 0;
+}
+
+.posture-cam.has-video {
+  cursor: zoom-in;
+}
+
+.posture-cam.has-video:hover {
+  box-shadow: 0 0 0 2px rgba(30, 138, 112, 0.45);
 }
 
 .posture-cam::after {
@@ -385,6 +400,40 @@ button.ghost {
   display: none;
 }
 
+.posture-cam.has-video::before {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fffaf2' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M16 16l4 4'/%3E%3C/svg%3E")
+      center / 12px no-repeat,
+    rgba(28, 27, 24, 0.55);
+}
+
+.app.posture-preview-open .posture-cam.has-video::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fffaf2' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M8 11h6'/%3E%3C/svg%3E")
+      center / 12px no-repeat,
+    rgba(28, 27, 24, 0.55);
+}
+
+.posture-cam-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: 640px;
+  height: 480px;
+  transform: scale(0.15);
+  transform-origin: 0 0;
+}
+
 .posture-cam video,
 .posture-cam canvas {
   position: absolute;
@@ -393,6 +442,50 @@ button.ghost {
   height: 100%;
   object-fit: cover;
   transform: scaleX(-1);
+}
+
+.posture-preview-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(44, 42, 39, 0.46);
+  cursor: zoom-out;
+}
+
+.posture-preview-mask[hidden] {
+  display: none;
+}
+
+.app.posture-preview-open .posture-cam {
+  position: fixed;
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: calc(100% - 40px);
+  height: auto;
+  aspect-ratio: 4 / 3;
+  max-height: 62vh;
+  transform: translate(-50%, -50%);
+  z-index: 50;
+  border-radius: 16px;
+  cursor: zoom-out;
+  box-shadow: 0 18px 48px rgba(44, 42, 39, 0.32);
+}
+
+.app.posture-preview-open .posture-cam.has-video:hover {
+  box-shadow: 0 18px 48px rgba(44, 42, 39, 0.32);
+}
+
+.app.posture-preview-open .posture-cam-stage {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+.app.posture-preview-open .posture-cam video,
+.app.posture-preview-open .posture-cam canvas {
+  object-fit: contain;
 }
 
 .posture-meta {
@@ -446,7 +539,7 @@ button.ghost {
   border-radius: 8px;
   padding: 4px 6px;
   color: var(--ink);
-  max-width: 140px;
+  max-width: 168px;
 }
 
 .posture-chips {

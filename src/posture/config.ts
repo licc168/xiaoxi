@@ -17,6 +17,7 @@ export const SEVERITY_RAMP_MS = 8000;
 export const BEEP_INTERVAL_MS = 2500;
 export const SPEAK_INTERVAL_MS = 20000;
 export const NOTIFY_INTERVAL_MS = 30000;
+export const TOAST_SNOOZE_MS = 120000;
 export const HEAD_PITCH_SIGN = 1;
 
 export const SLOUCH_TORSO_DROP = 0.12;
@@ -53,7 +54,24 @@ export const RULES: Record<Issue, IssueRule> = {
   lookAway: { enter: LOOK_AWAY_INTERVAL_MIN, exit: LOOK_AWAY_INTERVAL_MIN, enterMs: 0, exitMs: 300 },
 };
 
-export const UNSCALED_ISSUES: ReadonlySet<Issue> = new Set(["blink", "sitting", "lookAway"]);
+export const HEAD_TILT_LIMITS = [12, 30, 45, 90, 180] as const;
+export type HeadTiltLimit = (typeof HEAD_TILT_LIMITS)[number];
+export const DEFAULT_HEAD_TILT_LIMIT: HeadTiltLimit = 12;
+
+export function isHeadTiltLimit(value: number): value is HeadTiltLimit {
+  return (HEAD_TILT_LIMITS as readonly number[]).includes(value);
+}
+
+export function headTiltRule(limit: number): IssueRule {
+  return {
+    enter: limit,
+    exit: Math.max(1, limit / 2),
+    enterMs: 3000,
+    exitMs: 1500,
+  };
+}
+
+export const UNSCALED_ISSUES: ReadonlySet<Issue> = new Set(["blink", "sitting", "lookAway", "headTilt"]);
 export const UNSMOOTHED_ISSUES: ReadonlySet<Issue> = new Set(["blink", "sitting", "lookAway"]);
 
 export interface SensitivityPreset {

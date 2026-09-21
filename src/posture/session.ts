@@ -1,18 +1,20 @@
 import { unlockAudio } from "../audio";
 import { PostureAlerter, requestNotifyPermission } from "./alerts";
 import { Calibrator, loadBaseline, saveBaseline } from "./calibration";
-import { listCameras, openCamera } from "./camera";
+import { bumpCameraResolution, listCameras, openCamera } from "./camera";
 import { alarmMessage, buildChips, renderChips } from "./chips";
-import { BLINK_MIN_FPS, CALIBRATION_MS, RULES, TICK_MS } from "./config";
+import { BLINK_MIN_FPS, CALIBRATION_MS, RULES, TICK_MS, headTiltRule, isHeadTiltLimit } from "./config";
 import { PostureJudge } from "./judge";
 import { hasPose, Landmarkers, type RawDetection } from "./landmarkers";
 import { computeMetrics } from "./metrics";
 import { Overlay } from "./overlay";
 import {
   loadCameraId,
+  loadHeadTiltLimit,
   loadMutedIssues,
   loadSensitivity,
   saveCameraId,
+  saveHeadTiltLimit,
   saveMutedIssues,
   saveSensitivity,
 } from "./storage";
@@ -26,6 +28,7 @@ export interface PostureHost {
   chips: HTMLElement;
   calibrate: HTMLButtonElement;
   sensitivity: HTMLSelectElement;
+  tilt: HTMLSelectElement;
   camera: HTMLSelectElement;
 }
 
@@ -35,6 +38,7 @@ export class PostureSession {
   private calibrator: Calibrator | null = null;
   private baseline: Baseline | null = loadBaseline();
   private sensitivity: Sensitivity = loadSensitivity();
+  private tiltLimit = loadHeadTiltLimit();
   private muted: Set<Issue> = loadMutedIssues();
   private stream: MediaStream | null = null;
   private timer: number | null = null;
@@ -59,6 +63,14 @@ export class PostureSession {
       this.sensitivity = value;
       saveSensitivity(value);
       this.judge?.setSensitivity(value);
+    });
+    host.tilt.value = String(this.tiltLimit);
+    host.tilt.addEventListener("change", () => {
+      const value = Number(host.tilt.value);
+      if (!isHeadTiltLimit(value)) return;
+      this.tiltLimit = value;
+      saveHeadTiltLimit(value);
+      this.judge?.setHeadTiltLimit(value);
     });
     host.camera.addEventListener("change", () => {
       const deviceId = host.camera.value;
@@ -161,9 +173,11 @@ export class PostureSession {
     const video = this.host.video;
     video.srcObject = stream;
     await waitForVideoFrame(video);
+    await bumpCameraResolution(stream);
+    await waitForVideoFrame(video);
     await video.play();
     this.syncOverlaySize();
-    video.parentElement?.classList.add("has-video");
+    video.closest(".posture-cam")?.classList.add("has-video");
   }
 
   private syncOverlaySize(): void {
@@ -218,7 +232,7 @@ export class PostureSession {
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
     this.host.video.srcObject = null;
-    this.host.video.parentElement?.classList.remove("has-video");
+    this.host.video.closest(".posture-cam")?.classList.remove("has-video");
     this.host.calibrate.disabled = false;
     this.overlay.draw(null, null);
     this.alerter.reset();
@@ -232,11 +246,16 @@ export class PostureSession {
     }
     if (this.timer === null) return;
     this.calibrator = new Calibrator(performance.now(), CALIBRATION_MS);
+    this.alerter.hideToast();
     this.setStatus("busy", "校准中，请保持端正坐姿… 0%");
   }
 
   private createJudge(base: Baseline): PostureJudge {
-    const created = new PostureJudge(base, RULES, this.sensitivity);
+    const created = new PostureJudge(
+      base,
+      { ...RULES, headTilt: headTiltRule(this.tiltLimit) },
+      this.sensitivity,
+    );
     created.setMuted(this.muted);
     return created;
   }
@@ -284,6 +303,7 @@ export class PostureSession {
 
     if (!verdict) {
       if (!metrics) this.setStatus("idle", noFaceMessage(raw));
+      else this.setStatus("busy", "已对准，请端正坐好，点校准 3 秒");
       return;
     }
     const message = alarmMessage(verdict);

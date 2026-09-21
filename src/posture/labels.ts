@@ -37,8 +37,25 @@ export const VISIBLE_ISSUES: readonly Issue[] = [
   "blink",
 ];
 
+const TOAST_ISSUES: readonly Issue[] = [
+  "tooClose",
+  "headDown",
+  "headTilt",
+  "headForward",
+  "slouch",
+  "shrug",
+  "sideLean",
+  "sitting",
+];
+
 export function describeVerdict(verdict: Verdict): string {
   return VISIBLE_ISSUES.filter((issue) => verdict.issues[issue].active)
+    .map((issue) => ISSUE_HINTS[issue])
+    .join("，");
+}
+
+export function toastMessage(verdict: Verdict): string {
+  return TOAST_ISSUES.filter((issue) => verdict.issues[issue].active)
     .map((issue) => ISSUE_HINTS[issue])
     .join("，");
 }

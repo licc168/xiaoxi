@@ -38,9 +38,21 @@
 
       <section class="panel posture-panel" id="posturePanel" hidden>
         <div class="posture-row">
-          <div class="posture-cam">
-            <video id="postureVideo" playsinline muted autoplay></video>
-            <canvas id="postureCanvas"></canvas>
+          <div class="posture-cam-slot">
+            <div
+              class="posture-cam"
+              id="postureCam"
+              role="button"
+              tabindex="0"
+              aria-label="摄像头预览"
+              aria-expanded="false"
+              title="点击放大"
+            >
+              <div class="posture-cam-stage">
+                <video id="postureVideo" playsinline muted autoplay></video>
+                <canvas id="postureCanvas"></canvas>
+              </div>
+            </div>
           </div>
           <div class="posture-meta">
             <p class="posture-status" id="postureStatus" data-tone="idle">未开启</p>
@@ -52,6 +64,16 @@
                   <option value="low">低</option>
                   <option value="normal" selected>中</option>
                   <option value="high">高</option>
+                </select>
+              </label>
+              <label class="posture-sens" title="看左右屏幕可调大。180° 表示左右转头都不提醒歪头">
+                歪头
+                <select id="postureTilt" aria-label="歪头允许范围">
+                  <option value="12">12° 默认</option>
+                  <option value="30">30°</option>
+                  <option value="45">45°</option>
+                  <option value="90">90°</option>
+                  <option value="180">180° 不限制</option>
                 </select>
               </label>
               <label class="posture-sens" id="postureCameraWrap" hidden>
@@ -132,6 +154,7 @@
         <button type="button" class="ghost" id="pause">暂停</button>
       </div>
       <p class="hint">关窗进托盘，计时继续。坐姿检测在本机完成，画面不上传。</p>
+      <div class="posture-preview-mask" id="posturePreviewMask" hidden></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

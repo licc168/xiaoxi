@@ -1,22 +1,42 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { playPostureNudge, speak } from "../audio";
-import { BEEP_INTERVAL_MS, NOTIFY_INTERVAL_MS, SPEAK_INTERVAL_MS } from "./config";
+import { BEEP_INTERVAL_MS, NOTIFY_INTERVAL_MS, SPEAK_INTERVAL_MS, TOAST_SNOOZE_MS } from "./config";
+import { toastMessage } from "./labels";
 import type { Verdict } from "./types";
 
 export class PostureAlerter {
   private lastBeepAt = 0;
   private lastSpeakAt = 0;
   private lastNotifyAt = 0;
+  private lastToastMessage = "";
+  private toastSnoozedUntil = 0;
   private wasAlarm = false;
   voice = true;
   sound = true;
 
+  constructor() {
+    void listen("posture-toast-snooze", () => {
+      this.toastSnoozedUntil = performance.now() + TOAST_SNOOZE_MS;
+      this.lastToastMessage = "";
+    }).catch(() => {});
+  }
+
   reset(): void {
     this.wasAlarm = false;
+    this.hideToast();
+  }
+
+  hideToast(): void {
+    const had = this.lastToastMessage;
+    this.lastToastMessage = "";
+    if (had) void invoke("hide_posture_toast").catch(() => {});
   }
 
   apply(verdict: Verdict, message: string, now: number, app: HTMLElement): void {
     const { alarm } = verdict;
     app.classList.toggle("posture-alarm", alarm);
+    this.syncToast(verdict, now);
 
     if (alarm) {
       const firstTime = !this.wasAlarm;
@@ -34,6 +54,18 @@ export class PostureAlerter {
       }
     }
     this.wasAlarm = alarm;
+  }
+
+  private syncToast(verdict: Verdict, now: number): void {
+    const text = toastMessage(verdict);
+    if (!text) {
+      if (this.lastToastMessage) this.hideToast();
+      return;
+    }
+    if (now < this.toastSnoozedUntil) return;
+    if (text === this.lastToastMessage) return;
+    this.lastToastMessage = text;
+    void invoke("show_posture_toast", { message: text }).catch(() => {});
   }
 }
 

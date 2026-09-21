@@ -14,6 +14,7 @@ import {
   SMOOTHING_TAU_MS,
   UNSCALED_ISSUES,
   UNSMOOTHED_ISSUES,
+  headTiltRule,
   type SensitivityPreset,
 } from "./config";
 import { computeSignals } from "./signals";
@@ -180,6 +181,10 @@ export class PostureJudge {
 
   setSensitivity(value: Sensitivity): void {
     this.sensitivity = value;
+  }
+
+  setHeadTiltLimit(degrees: number): void {
+    this.trackers.headTilt = new IssueTracker(headTiltRule(degrees), () => null, true);
   }
 
   setMuted(issues: ReadonlySet<Issue>): void {

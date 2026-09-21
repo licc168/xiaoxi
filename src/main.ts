@@ -28,6 +28,8 @@ const postureInput = document.querySelector("#posture") as HTMLInputElement;
 const lastSummaryEl = document.querySelector("#lastSummary") as HTMLElement;
 const posturePanel = document.querySelector("#posturePanel") as HTMLElement;
 const appEl = document.querySelector(".app") as HTMLElement;
+const postureCam = document.querySelector("#postureCam") as HTMLElement;
+const posturePreviewMask = document.querySelector("#posturePreviewMask") as HTMLElement;
 
 const posture = new PostureSession({
   app: appEl,
@@ -37,6 +39,7 @@ const posture = new PostureSession({
   chips: document.querySelector("#postureChips") as HTMLElement,
   calibrate: document.querySelector("#postureCalibrate") as HTMLButtonElement,
   sensitivity: document.querySelector("#postureSensitivity") as HTMLSelectElement,
+  tilt: document.querySelector("#postureTilt") as HTMLSelectElement,
   camera: document.querySelector("#postureCamera") as HTMLSelectElement,
 });
 
@@ -90,11 +93,13 @@ async function syncPosture(next: TimerSnapshot) {
 
   if (!enabled) {
     posture.stop();
+    setPreviewOpen(false);
     postureStartFailed = false;
     return;
   }
   if (restBlocksPosture(next)) {
     posture.stop();
+    setPreviewOpen(false);
     const status = document.querySelector("#postureStatus") as HTMLElement;
     const calibrate = document.querySelector("#postureCalibrate") as HTMLButtonElement;
     status.textContent = "课间操进行中，检测已暂停";
@@ -190,6 +195,27 @@ postureInput.addEventListener("change", () => {
   void persist();
 });
 
+function setPreviewOpen(open: boolean): void {
+  appEl.classList.toggle("posture-preview-open", open);
+  posturePreviewMask.hidden = !open;
+  postureCam.setAttribute("aria-expanded", String(open));
+  postureCam.title = open ? "点击缩小" : "点击放大";
+}
+
+postureCam.addEventListener("click", () => {
+  const open = appEl.classList.contains("posture-preview-open");
+  if (!open && !postureCam.classList.contains("has-video")) return;
+  setPreviewOpen(!open);
+});
+
+postureCam.addEventListener("keydown", (event) => {
+  if (event.code !== "Enter" && event.code !== "Space") return;
+  event.preventDefault();
+  postureCam.click();
+});
+
+posturePreviewMask.addEventListener("click", () => setPreviewOpen(false));
+
 document.querySelector("#postureCalibrate")?.addEventListener("click", () => {
   postureStartFailed = false;
   void posture.calibrate().catch(() => {
@@ -237,6 +263,11 @@ document.querySelector("#preview")?.addEventListener("click", async () => {
 });
 
 window.addEventListener("keydown", (e) => {
+  if (e.code === "Escape" && appEl.classList.contains("posture-preview-open")) {
+    e.preventDefault();
+    setPreviewOpen(false);
+    return;
+  }
   if (e.code === "Space" && e.target === document.body) {
     e.preventDefault();
     toggleBtn.click();

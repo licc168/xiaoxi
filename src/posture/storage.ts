@@ -1,9 +1,11 @@
+import { DEFAULT_HEAD_TILT_LIMIT, isHeadTiltLimit, type HeadTiltLimit } from "./config";
 import type { Issue, Sensitivity } from "./types";
 
 const KEYS = {
   sensitivity: "xiaoxi.posture.sensitivity.v1",
   muted: "xiaoxi.posture.muted.v1",
   cameraId: "xiaoxi.posture.camera.v1",
+  tiltLimit: "xiaoxi.posture.tiltLimit.v1",
 } as const;
 
 function read(key: string): string | null {
@@ -72,4 +74,13 @@ export function loadCameraId(): string {
 
 export function saveCameraId(deviceId: string): void {
   write(KEYS.cameraId, deviceId);
+}
+
+export function loadHeadTiltLimit(): HeadTiltLimit {
+  const raw = Number(read(KEYS.tiltLimit));
+  return isHeadTiltLimit(raw) ? raw : DEFAULT_HEAD_TILT_LIMIT;
+}
+
+export function saveHeadTiltLimit(value: HeadTiltLimit): void {
+  write(KEYS.tiltLimit, String(value));
 }

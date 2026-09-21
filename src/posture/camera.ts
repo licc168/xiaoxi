@@ -19,26 +19,18 @@ export async function openCamera(deviceId?: string | null): Promise<MediaStream>
     throw new Error("当前环境不支持摄像头");
   }
 
+  const hd: MediaTrackConstraints = {
+    width: { ideal: 1280 },
+    height: { ideal: 720 },
+  };
+
   const attempts: MediaStreamConstraints[] = [];
   if (deviceId) {
-    attempts.push({
-      video: {
-        deviceId: { exact: deviceId },
-        width: { ideal: 640 },
-        height: { ideal: 480 },
-      },
-      audio: false,
-    });
+    // USB cams on WebKit often reject deviceId + width/height together.
+    attempts.push({ video: { deviceId: { exact: deviceId } }, audio: false });
   }
-  // Virtual webcams (DroidCam / Iriun / USB phone cam) often have no facingMode.
-  attempts.push({
-    video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-    audio: false,
-  });
-  attempts.push({
-    video: { width: { ideal: 640 }, height: { ideal: 480 } },
-    audio: false,
-  });
+  attempts.push({ video: { facingMode: "user", ...hd }, audio: false });
+  attempts.push({ video: { ...hd }, audio: false });
   attempts.push({ video: true, audio: false });
 
   let lastError: unknown;
@@ -50,6 +42,21 @@ export async function openCamera(deviceId?: string | null): Promise<MediaStream>
     }
   }
   throw new Error(cameraErrorMessage(lastError));
+}
+
+export async function bumpCameraResolution(stream: MediaStream): Promise<void> {
+  const track = stream.getVideoTracks()[0];
+  if (!track) return;
+  const width = track.getSettings().width ?? 0;
+  if (width >= 960) return;
+  try {
+    await track.applyConstraints({
+      width: { ideal: 1280 },
+      height: { ideal: 720 },
+    });
+  } catch {
+    // camera may not support 720p
+  }
 }
 
 export function cameraErrorMessage(error: unknown): string {

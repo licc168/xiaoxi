@@ -11,7 +11,11 @@ use std::sync::Mutex;
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::webview::Color;
+use tauri::{
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder,
+};
 
 fn default_true() -> bool {
     true
@@ -82,6 +86,7 @@ struct AppState {
     inner: Mutex<Inner>,
     epoch: AtomicU64,
     activity: ActivityTracker,
+    toast: Mutex<Option<String>>,
 }
 
 fn clamp_settings(mut s: Settings) -> Settings {
@@ -162,6 +167,7 @@ fn emit_tick(app: &AppHandle, snap: &TimerSnapshot) {
 }
 
 fn show_overlay(app: &AppHandle) {
+    hide_posture_toast_window(app);
     if let Some(w) = app.get_webview_window("overlay") {
         let _ = w.set_always_on_top(true);
         let _ = w.set_fullscreen(true);
@@ -176,6 +182,49 @@ fn hide_overlay(app: &AppHandle) {
         let _ = w.hide();
         let _ = w.set_fullscreen(false);
         let _ = w.set_always_on_top(false);
+    }
+}
+
+const TOAST_WIDTH: f64 = 360.0;
+const TOAST_HEIGHT: f64 = 104.0;
+const TOAST_MARGIN: f64 = 14.0;
+
+fn position_toast(app: &AppHandle, window: &WebviewWindow) {
+    let monitor = app
+        .get_webview_window("main")
+        .and_then(|main| main.current_monitor().ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten());
+    let Some(monitor) = monitor else { return };
+    let scale = monitor.scale_factor();
+    let area = monitor.work_area();
+    let x = area.position.x as f64 / scale + area.size.width as f64 / scale - TOAST_WIDTH - TOAST_MARGIN;
+    let y = area.position.y as f64 / scale + TOAST_MARGIN;
+    let _ = window.set_size(LogicalSize::new(TOAST_WIDTH, TOAST_HEIGHT));
+    let _ = window.set_position(LogicalPosition::new(x, y));
+}
+
+fn show_posture_toast_window(app: &AppHandle, message: &str) {
+    let Some(window) = app.get_webview_window("posture-toast") else {
+        return;
+    };
+    if let Ok(mut slot) = app.state::<AppState>().toast.lock() {
+        *slot = Some(message.to_string());
+    }
+    let _ = window.emit("posture-toast", message);
+    position_toast(app, &window);
+    let _ = window.set_always_on_top(true);
+    if !window.is_visible().unwrap_or(false) {
+        let _ = window.show();
+    }
+}
+
+fn hide_posture_toast_window(app: &AppHandle) {
+    if let Ok(mut slot) = app.state::<AppState>().toast.lock() {
+        *slot = None;
+    }
+    if let Some(window) = app.get_webview_window("posture-toast") {
+        let _ = window.emit("posture-toast-hide", ());
+        let _ = window.hide();
     }
 }
 
@@ -326,6 +375,7 @@ fn pause(app: AppHandle, state: State<AppState>) -> TimerSnapshot {
 fn reset(app: AppHandle, state: State<AppState>) -> TimerSnapshot {
     stop_ticker(&app);
     hide_overlay(&app);
+    hide_posture_toast_window(&app);
     let snap = {
         let mut inner = state.inner.lock().unwrap();
         if inner.phase == Phase::Work {
@@ -363,6 +413,25 @@ fn rest_now(app: AppHandle, state: State<AppState>, secs: Option<u64>) -> TimerS
     let _ = app.emit("rest-begin", &snap);
     emit_tick(&app, &snap);
     snap
+}
+
+#[tauri::command]
+fn show_posture_toast(app: AppHandle, message: String) {
+    if message.trim().is_empty() {
+        hide_posture_toast_window(&app);
+        return;
+    }
+    show_posture_toast_window(&app, &message);
+}
+
+#[tauri::command]
+fn hide_posture_toast(app: AppHandle) {
+    hide_posture_toast_window(&app);
+}
+
+#[tauri::command]
+fn posture_toast_message(state: State<AppState>) -> Option<String> {
+    state.toast.lock().ok().and_then(|slot| slot.clone())
 }
 
 #[tauri::command]
@@ -432,6 +501,7 @@ pub fn run() {
                 }),
                 epoch: AtomicU64::new(0),
                 activity: ActivityTracker::new(),
+                toast: Mutex::new(None),
             });
 
             let overlay = WebviewWindowBuilder::new(
@@ -452,6 +522,31 @@ pub fn run() {
             .inner_size(800.0, 600.0)
             .build()?;
             let _ = overlay.hide();
+
+            let toast = WebviewWindowBuilder::new(
+                app,
+                "posture-toast",
+                WebviewUrl::App("toast.html".into()),
+            )
+            .title("坐姿提醒")
+            .decorations(false)
+            .visible(false)
+            .skip_taskbar(true)
+            .resizable(false)
+            .closable(false)
+            .minimizable(false)
+            .maximizable(false)
+            .focused(false)
+            .focusable(false)
+            .always_on_top(true)
+            .visible_on_all_workspaces(true)
+            .accept_first_mouse(true)
+            .shadow(true)
+            .inner_size(TOAST_WIDTH, TOAST_HEIGHT)
+            .background_color(Color(255, 250, 242, 255))
+            .build()?;
+            let _ = toast.hide();
+            position_toast(&app.handle(), &toast);
 
             if let Some(main) = app.get_webview_window("main") {
                 let _ = main.show();
@@ -502,7 +597,7 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" {
+                if window.label() == "main" || window.label() == "posture-toast" {
                     api.prevent_close();
                     let _ = window.hide();
                 }
@@ -515,7 +610,10 @@ pub fn run() {
             pause,
             reset,
             rest_now,
-            skip_rest
+            skip_rest,
+            show_posture_toast,
+            hide_posture_toast,
+            posture_toast_message
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
