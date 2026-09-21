@@ -37,10 +37,13 @@
       </div>
 
       <section class="panel last-summary" id="lastSummary" hidden>
-        <p class="sum-kicker">上一轮在忙什么</p>
-        <h3 data-summary-title></h3>
-        <ul data-summary-apps></ul>
-        <p class="sum-keys" data-summary-keys></p>
+        <div class="sum-block" data-sum-today hidden>
+          <p class="sum-kicker">今天累计</p>
+          <h3 data-summary-title></h3>
+          <ul data-summary-apps></ul>
+          <p class="sum-keys" data-summary-keys></p>
+          <div class="sum-git" data-summary-git hidden></div>
+        </div>
       </section>
 
       <section class="panel">
@@ -79,12 +82,12 @@
           节拍提示音
           <input id="beat" type="checkbox" checked />
         </label>
-        <label class="toggle">
-          严格模式（休息不可跳过）
+        <label class="toggle" title="休息结束前不能跳过">
+          严格模式
           <input id="strict" type="checkbox" />
         </label>
         <label class="toggle">
-          休息时显示工作总结
+          工作总结
           <input id="summary" type="checkbox" checked />
         </label>
       </section>
@@ -93,7 +96,7 @@
         <button type="button" class="ghost" id="reset">重置</button>
         <button type="button" class="ghost" id="pause">暂停</button>
       </div>
-      <p class="hint">关闭窗口会躲进托盘，计时继续。右下角图标可重新打开。工作总结只记前台软件和按键次数，不截屏、不记录敲了什么字。</p>
+      <p class="hint">关窗进托盘，计时继续。总结按今天累计，只记本机软件、按键和 Git 行数。</p>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

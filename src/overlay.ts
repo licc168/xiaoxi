@@ -10,7 +10,7 @@ import {
   type Exercise,
 } from "./exercises";
 import { playBeat, speak, stopSpeak, unlockAudio } from "./audio";
-import { fillSummary } from "./summary";
+import { fillSummaries } from "./summary";
 import type { TimerSnapshot } from "./types";
 
 const figureHost = document.querySelector("#figure") as HTMLElement;
@@ -127,7 +127,7 @@ async function runRest(snap: TimerSnapshot) {
   restDeadline = Date.now() + snap.remainingSecs * 1000;
   actionsEl.classList.toggle("hidden", settingsStrict);
   strictNote.hidden = !settingsStrict;
-  fillSummary(summaryEl, snap.settings.summary ? snap.restSummary : null);
+  fillSummaries(summaryEl, snap.settings.summary ? snap.todaySummary : null);
   await unlockAudio();
 
   const list = planRoutine(snap.remainingSecs * 1000);
@@ -181,7 +181,7 @@ await listen<TimerSnapshot>("rest-end", () => {
   stopSpeak();
   setMove("idle");
   window.clearTimeout(beatTimer);
-  fillSummary(summaryEl, null);
+  fillSummaries(summaryEl, null);
 });
 
 const initial = await invoke<TimerSnapshot>("get_state");

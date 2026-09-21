@@ -1,15 +1,16 @@
-use serde::Serialize;
+use crate::git::{self, GitHints, GitSummary};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::time::SystemTime;
 
 const IDLE_AFTER_MS: u64 = 60_000;
-const TOP_APPS: usize = 5;
 const TITLE_MAX: usize = 40;
 
 static KEYSTROKES: AtomicU64 = AtomicU64::new(0);
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppRow {
     pub name: String,
@@ -24,6 +25,8 @@ pub struct WorkSummary {
     pub idle_secs: u64,
     pub keystrokes: u64,
     pub apps: Vec<AppRow>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub git: Option<GitSummary>,
 }
 
 struct AppAccum {
@@ -37,6 +40,8 @@ struct Session {
     idle_secs: u64,
     keystrokes: u64,
     last_keys: u64,
+    started: SystemTime,
+    git: GitHints,
 }
 
 pub struct ActivityTracker {
@@ -75,7 +80,9 @@ impl ActivityTracker {
                 return;
             }
             s.keystrokes = s.keystrokes.saturating_add(delta);
-            if let Some((exe, name, title)) = fg {
+            if let Some((exe, name, raw_title)) = fg {
+                git::collect_hints(&raw_title, &mut s.git);
+                let title = clip_title(&raw_title);
                 let entry = s.apps.entry(exe).or_insert_with(|| AppAccum {
                     name,
                     titles: HashMap::new(),
@@ -89,13 +96,32 @@ impl ActivityTracker {
         }
     }
 
-    pub fn finish(&self) -> Option<WorkSummary> {
+    pub fn finish(&self) -> (Option<WorkSummary>, GitHints) {
         self.sample();
-        let mut s = self.inner.lock().ok()?;
-        let summary = snapshot(&s);
-        *s = empty_session();
-        s.last_keys = KEYSTROKES.load(Ordering::Relaxed);
-        summary
+        let Some((summary, hints, started)) = (|| {
+            let mut s = self.inner.lock().ok()?;
+            let titles: Vec<String> = s
+                .apps
+                .values()
+                .flat_map(|app| app.titles.keys().cloned())
+                .collect();
+            for title in &titles {
+                git::collect_hints(title, &mut s.git);
+            }
+            let hints = std::mem::take(&mut s.git);
+            let started = s.started;
+            let summary = snapshot(&s);
+            *s = empty_session();
+            s.last_keys = KEYSTROKES.load(Ordering::Relaxed);
+            Some((summary, hints, started))
+        })() else {
+            return (None, GitHints::default());
+        };
+        let summary = summary.map(|mut s| {
+            s.git = git::summarize(&hints, started);
+            s
+        });
+        (summary, hints)
     }
 }
 
@@ -105,6 +131,8 @@ fn empty_session() -> Session {
         idle_secs: 0,
         keystrokes: 0,
         last_keys: KEYSTROKES.load(Ordering::Relaxed),
+        started: SystemTime::now(),
+        git: GitHints::default(),
     }
 }
 
@@ -132,24 +160,14 @@ fn snapshot(s: &Session) -> Option<WorkSummary> {
         })
         .collect();
     apps.sort_by(|a, b| b.secs.cmp(&a.secs).then_with(|| a.name.cmp(&b.name)));
-
-    if apps.len() > TOP_APPS {
-        let rest: u64 = apps[TOP_APPS..].iter().map(|a| a.secs).sum();
-        apps.truncate(TOP_APPS);
-        if rest > 0 {
-            apps.push(AppRow {
-                name: "其他".into(),
-                title: String::new(),
-                secs: rest,
-            });
-        }
-    }
+    apps.truncate(24);
 
     Some(WorkSummary {
         work_secs,
         idle_secs: s.idle_secs,
         keystrokes: s.keystrokes,
         apps,
+        git: None,
     })
 }
 
@@ -334,9 +352,9 @@ mod win {
                 return None;
             }
 
-            let title = clip_title(&read_title(hwnd));
+            let title = read_title(hwnd);
             let name = if stem.eq_ignore_ascii_case("applicationframehost") && !title.is_empty() {
-                title.clone()
+                clip_title(&title)
             } else {
                 friendly_name(&stem)
             };

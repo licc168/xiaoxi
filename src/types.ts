@@ -15,11 +15,37 @@ export interface AppRow {
   secs: number;
 }
 
+export interface GitCommitRow {
+  hash: string;
+  subject: string;
+  repo: string;
+  insertions: number;
+  deletions: number;
+}
+
+export interface GitRepoRow {
+  name: string;
+  commits: number;
+  insertions: number;
+  deletions: number;
+}
+
+export interface GitSummary {
+  commits: number;
+  insertions: number;
+  deletions: number;
+  uncommittedInsertions: number;
+  uncommittedDeletions: number;
+  repos: GitRepoRow[];
+  recent: GitCommitRow[];
+}
+
 export interface WorkSummary {
   workSecs: number;
   idleSecs: number;
   keystrokes: number;
   apps: AppRow[];
+  git?: GitSummary | null;
 }
 
 export interface TimerSnapshot {
@@ -29,5 +55,6 @@ export interface TimerSnapshot {
   paused: boolean;
   settings: Settings;
   lastSummary: WorkSummary | null;
+  todaySummary: WorkSummary | null;
   restSummary: WorkSummary | null;
 }

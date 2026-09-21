@@ -236,6 +236,8 @@ html, body {
   top: 50%;
   transform: translateY(-42%);
   width: 280px;
+  max-height: none;
+  overflow: hidden;
   background: rgba(255, 250, 240, 0.8);
   backdrop-filter: blur(10px);
   border-radius: 20px;
@@ -243,11 +245,23 @@ html, body {
   z-index: 3;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
 }
 
 .summary[hidden] {
   display: none;
+}
+
+.summary .sum-block[hidden] {
+  display: none;
+}
+
+.summary .sum-title {
+  display: none;
+}
+
+.summary [data-sum-today] h3 {
+  font-size: 18px;
 }
 
 .summary .sum-kicker {
@@ -317,6 +331,42 @@ html, body {
   margin: 4px 0 0;
   font-size: 12px;
   color: #3d6a58;
+}
+
+.sum-git[hidden] {
+  display: none;
+}
+
+.sum-git {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(22, 53, 44, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sum-git-line {
+  margin: 0;
+  font-size: 12px;
+  color: #16352c;
+  font-weight: 600;
+}
+
+.sum-git-commits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sum-hash {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: #176e59;
+  font-weight: 600;
+  font-size: 11px;
 }
 
 @media (max-height: 800px) {

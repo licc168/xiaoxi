@@ -1,6 +1,9 @@
 mod activity;
+mod git;
+mod stats;
 
 use activity::{ActivityTracker, WorkSummary};
+use stats::DailyLedger;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -56,6 +59,7 @@ pub struct TimerSnapshot {
     pub paused: bool,
     pub settings: Settings,
     pub last_summary: Option<WorkSummary>,
+    pub today_summary: Option<WorkSummary>,
     pub rest_summary: Option<WorkSummary>,
 }
 
@@ -66,6 +70,8 @@ struct Inner {
     total_secs: u64,
     paused: bool,
     last_summary: Option<WorkSummary>,
+    today_summary: Option<WorkSummary>,
+    daily: DailyLedger,
     summary_ready: bool,
 }
 
@@ -109,6 +115,7 @@ fn snapshot_of(inner: &Inner) -> TimerSnapshot {
         paused: inner.paused,
         settings: inner.settings.clone(),
         last_summary: inner.last_summary.clone(),
+        today_summary: inner.today_summary.clone(),
         rest_summary: if inner.phase == Phase::Rest && inner.summary_ready {
             inner.last_summary.clone()
         } else {
@@ -117,10 +124,25 @@ fn snapshot_of(inner: &Inner) -> TimerSnapshot {
     }
 }
 
+fn refresh_daily(app: &AppHandle, inner: &mut Inner) {
+    if inner.daily.roll_date() {
+        inner.today_summary = inner.daily.to_summary();
+        inner.daily.save(app);
+    }
+}
+
 fn capture_work_summary(app: &AppHandle, inner: &mut Inner) {
+    refresh_daily(app, inner);
     if inner.settings.summary {
-        inner.last_summary = app.state::<AppState>().activity.finish();
+        let (summary, hints) = app.state::<AppState>().activity.finish();
+        inner.last_summary = summary;
         inner.summary_ready = inner.last_summary.is_some();
+        if let Some(ref summary) = inner.last_summary {
+            inner.daily.merge(summary);
+        }
+        inner.daily.merge_hints(&hints);
+        inner.daily.save(app);
+        inner.today_summary = inner.daily.to_summary_live();
     } else {
         app.state::<AppState>().activity.reset();
         inner.summary_ready = false;
@@ -197,6 +219,7 @@ fn step(app: &AppHandle) {
 
     {
         let mut inner = state.inner.lock().unwrap();
+        refresh_daily(app, &mut inner);
         if inner.paused || inner.phase == Phase::Idle {
             emit_tick(app, &snapshot_of(&inner));
             return;
@@ -244,8 +267,10 @@ fn step(app: &AppHandle) {
 }
 
 #[tauri::command]
-fn get_state(state: State<AppState>) -> TimerSnapshot {
-    snapshot_of(&state.inner.lock().unwrap())
+fn get_state(app: AppHandle, state: State<AppState>) -> TimerSnapshot {
+    let mut inner = state.inner.lock().unwrap();
+    refresh_daily(&app, &mut inner);
+    snapshot_of(&inner)
 }
 
 #[tauri::command]
@@ -386,6 +411,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let settings = load_settings(&app.handle());
+            let daily = DailyLedger::load(&app.handle());
+            let today_summary = daily.to_summary_live();
             let total = u64::from(settings.work_minutes) * 60;
             ActivityTracker::install_hooks();
             app.manage(AppState {
@@ -396,6 +423,8 @@ pub fn run() {
                     total_secs: total,
                     paused: false,
                     last_summary: None,
+                    today_summary,
+                    daily,
                     summary_ready: false,
                 }),
                 epoch: AtomicU64::new(0),

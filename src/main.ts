@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { FIGURE_HTML } from "./figure";
 import { formatClock } from "./exercises";
 import { playBell, speak, unlockAudio } from "./audio";
-import { fillSummary } from "./summary";
+import { fillSummaries } from "./summary";
 import type { Settings, TimerSnapshot } from "./types";
 
 const CIRC = 2 * Math.PI * 54;
@@ -86,7 +86,8 @@ function render(next: TimerSnapshot) {
     toggleBtn.textContent = "暂停";
     pauseBtn.disabled = false;
   }
-  fillSummary(lastSummaryEl, next.lastSummary);
+  fillSummaries(lastSummaryEl, next.todaySummary);
+  document.querySelector(".app")?.classList.toggle("has-summary", !lastSummaryEl.hidden);
 }
 
 async function persist() {

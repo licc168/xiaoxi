@@ -35,11 +35,11 @@ button, input {
 
 .app {
   height: 100%;
-  padding: 16px 20px 14px;
+  padding: 12px 18px 10px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  overflow-y: auto;
+  gap: 8px;
+  overflow: hidden;
 }
 
 .hero {
@@ -47,6 +47,7 @@ button, input {
   align-items: center;
   gap: 8px;
   justify-content: space-between;
+  flex-shrink: 0;
 }
 
 .brand h1 {
@@ -62,8 +63,8 @@ button, input {
 }
 
 .mascot {
-  width: 100px;
-  height: 88px;
+  width: 88px;
+  height: 76px;
   overflow: hidden;
   pointer-events: none;
   flex-shrink: 0;
@@ -86,13 +87,13 @@ button, input {
 .ring-wrap {
   display: grid;
   place-items: center;
-  margin-top: 2px;
+  flex-shrink: 0;
 }
 
 .ring {
   position: relative;
-  width: 196px;
-  height: 196px;
+  width: 168px;
+  height: 168px;
 }
 
 .ring svg {
@@ -130,7 +131,7 @@ button, input {
 }
 
 .time {
-  font-size: 42px;
+  font-size: 36px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
@@ -146,6 +147,7 @@ button, input {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .actions .primary {
@@ -155,7 +157,7 @@ button, input {
 button {
   border: 0;
   border-radius: 12px;
-  padding: 10px 14px;
+  padding: 8px 12px;
   background: #efe8db;
   color: var(--ink);
   cursor: pointer;
@@ -169,7 +171,7 @@ button.primary {
   background: var(--accent);
   color: #fff;
   font-weight: 600;
-  padding: 12px 14px;
+  padding: 10px 14px;
 }
 
 button.primary:hover { background: var(--accent-dark); }
@@ -182,11 +184,12 @@ button.ghost {
 .panel {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 14px;
+  border-radius: 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .field {
@@ -208,12 +211,12 @@ button.ghost {
 }
 
 .stepper button {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #efe8db;
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1;
 }
 
@@ -240,7 +243,7 @@ button.ghost {
 
 .presets button {
   font-size: 12px;
-  padding: 8px 10px;
+  padding: 6px 8px;
   background: #f6f0e6;
 }
 
@@ -251,9 +254,9 @@ button.ghost {
 }
 
 .toggles {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
 }
 
 .toggle {
@@ -274,33 +277,70 @@ button.ghost {
   text-align: center;
   color: var(--muted);
   font-size: 11px;
+  line-height: 1.35;
+  flex-shrink: 0;
 }
 
 .row-btns {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .last-summary {
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 8px 12px;
 }
 
 .last-summary[hidden] {
   display: none;
 }
 
+.sum-block {
+  flex: 1;
+  min-width: 0;
+}
+
+.sum-block[hidden] {
+  display: none;
+}
+
+.sum-block:not([hidden]) + .sum-block:not([hidden]) {
+  display: none;
+}
+
+.app.has-summary .ring {
+  width: 140px;
+  height: 140px;
+}
+
+.app.has-summary .time {
+  font-size: 30px;
+}
+
+.app.has-summary .mascot {
+  width: 72px;
+  height: 60px;
+}
+
+.app.has-summary .hint {
+  display: none;
+}
+
 .last-summary .sum-kicker,
 .summary .sum-kicker {
   margin: 0;
-  font-size: 11px;
-  letter-spacing: 0.16em;
+  font-size: 10px;
+  letter-spacing: 0.14em;
   color: var(--muted);
 }
 
 .last-summary h3 {
-  margin: 0;
-  font-size: 16px;
+  margin: 2px 0 4px;
+  font-size: 14px;
 }
 
 .last-summary ul,
@@ -311,6 +351,10 @@ button.ghost {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.last-summary ul {
+  gap: 4px;
 }
 
 .last-summary li,
@@ -360,4 +404,67 @@ button.ghost {
   margin: 4px 0 0;
   font-size: 12px;
   color: var(--muted);
+}
+
+.last-summary .sum-keys {
+  margin: 2px 0 0;
+  font-size: 11px;
+}
+
+.last-summary .sum-row {
+  font-size: 12px;
+}
+
+.last-summary .sum-bar {
+  height: 3px;
+}
+
+.last-summary .sum-git {
+  margin-top: 2px;
+  padding-top: 6px;
+  gap: 4px;
+}
+
+.last-summary .sum-git-line {
+  font-size: 11px;
+}
+
+.last-summary .sum-git-commits {
+  display: none;
+}
+
+.sum-git[hidden] {
+  display: none;
+}
+
+.sum-git {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sum-git-line {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sum-git-commits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sum-hash {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: var(--accent-dark);
+  font-weight: 600;
+  font-size: 11px;
 }
