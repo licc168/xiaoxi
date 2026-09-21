@@ -27,6 +27,8 @@ pub struct Settings {
     pub strict: bool,
     #[serde(default = "default_true")]
     pub summary: bool,
+    #[serde(default)]
+    pub posture: bool,
 }
 
 impl Default for Settings {
@@ -38,6 +40,7 @@ impl Default for Settings {
             beat: true,
             strict: false,
             summary: true,
+            posture: false,
         }
     }
 }

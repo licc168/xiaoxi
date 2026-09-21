@@ -20,6 +20,10 @@ src-tauri/gen/schemas
 # Local installers
 *.exe
 
+# MediaPipe runtime (copied/downloaded by npm scripts)
+public/wasm/
+public/models/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

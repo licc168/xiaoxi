@@ -7,6 +7,7 @@ export interface Settings {
   beat: boolean;
   strict: boolean;
   summary: boolean;
+  posture: boolean;
 }
 
 export interface AppRow {

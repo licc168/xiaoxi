@@ -4,6 +4,7 @@ import { FIGURE_HTML } from "./figure";
 import { formatClock } from "./exercises";
 import { playBell, speak, unlockAudio } from "./audio";
 import { fillSummaries } from "./summary";
+import { PostureSession } from "./posture/session";
 import type { Settings, TimerSnapshot } from "./types";
 
 const CIRC = 2 * Math.PI * 54;
@@ -23,10 +24,26 @@ const voiceInput = document.querySelector("#voice") as HTMLInputElement;
 const beatInput = document.querySelector("#beat") as HTMLInputElement;
 const strictInput = document.querySelector("#strict") as HTMLInputElement;
 const summaryInput = document.querySelector("#summary") as HTMLInputElement;
+const postureInput = document.querySelector("#posture") as HTMLInputElement;
 const lastSummaryEl = document.querySelector("#lastSummary") as HTMLElement;
+const posturePanel = document.querySelector("#posturePanel") as HTMLElement;
+const appEl = document.querySelector(".app") as HTMLElement;
+
+const posture = new PostureSession({
+  app: appEl,
+  video: document.querySelector("#postureVideo") as HTMLVideoElement,
+  canvas: document.querySelector("#postureCanvas") as HTMLCanvasElement,
+  status: document.querySelector("#postureStatus") as HTMLElement,
+  chips: document.querySelector("#postureChips") as HTMLElement,
+  calibrate: document.querySelector("#postureCalibrate") as HTMLButtonElement,
+  sensitivity: document.querySelector("#postureSensitivity") as HTMLSelectElement,
+  camera: document.querySelector("#postureCamera") as HTMLSelectElement,
+});
 
 let snap: TimerSnapshot | null = null;
 let saving = false;
+let postureStarting = false;
+let postureStartFailed = false;
 
 function settingsFromForm(): Settings {
   return {
@@ -36,6 +53,7 @@ function settingsFromForm(): Settings {
     beat: beatInput.checked,
     strict: strictInput.checked,
     summary: summaryInput.checked,
+    posture: postureInput.checked,
   };
 }
 
@@ -50,6 +68,7 @@ function applyForm(s: Settings) {
   beatInput.checked = s.beat;
   strictInput.checked = s.strict;
   summaryInput.checked = s.summary;
+  postureInput.checked = s.posture;
   document.querySelectorAll("#presets button").forEach((btn) => {
     const b = btn as HTMLButtonElement;
     b.classList.toggle(
@@ -57,6 +76,45 @@ function applyForm(s: Settings) {
       Number(b.dataset.work) === s.workMinutes && Number(b.dataset.rest) === s.restMinutes,
     );
   });
+}
+
+function restBlocksPosture(next: TimerSnapshot): boolean {
+  return next.phase === "rest" && !next.paused;
+}
+
+async function syncPosture(next: TimerSnapshot) {
+  const enabled = next.settings.posture;
+  posturePanel.hidden = !enabled;
+  appEl.classList.toggle("has-posture", enabled);
+  posture.setAlerts(next.settings.voice, next.settings.beat);
+
+  if (!enabled) {
+    posture.stop();
+    postureStartFailed = false;
+    return;
+  }
+  if (restBlocksPosture(next)) {
+    posture.stop();
+    const status = document.querySelector("#postureStatus") as HTMLElement;
+    const calibrate = document.querySelector("#postureCalibrate") as HTMLButtonElement;
+    status.textContent = "课间操进行中，检测已暂停";
+    status.dataset.tone = "idle";
+    calibrate.disabled = true;
+    return;
+  }
+  (document.querySelector("#postureCalibrate") as HTMLButtonElement).disabled = false;
+  if (posture.running || postureStarting || postureStartFailed) return;
+  postureStarting = true;
+  try {
+    await posture.start();
+    if (!snap?.settings.posture || (snap && restBlocksPosture(snap))) {
+      posture.stop();
+    }
+  } catch {
+    postureStartFailed = true;
+  } finally {
+    postureStarting = false;
+  }
 }
 
 function render(next: TimerSnapshot) {
@@ -88,6 +146,7 @@ function render(next: TimerSnapshot) {
   }
   fillSummaries(lastSummaryEl, next.todaySummary);
   document.querySelector(".app")?.classList.toggle("has-summary", !lastSummaryEl.hidden);
+  void syncPosture(next);
 }
 
 async function persist() {
@@ -124,6 +183,18 @@ document.querySelectorAll(".stepper button").forEach((btn) => {
 });
 [voiceInput, beatInput, strictInput, summaryInput].forEach((input) => {
   input.addEventListener("change", () => void persist());
+});
+
+postureInput.addEventListener("change", () => {
+  postureStartFailed = false;
+  void persist();
+});
+
+document.querySelector("#postureCalibrate")?.addEventListener("click", () => {
+  postureStartFailed = false;
+  void posture.calibrate().catch(() => {
+    postureStartFailed = true;
+  });
 });
 
 document.querySelector("#presets")?.addEventListener("click", (e) => {

@@ -12,6 +12,7 @@
 - 语音口令 + 节拍提示音
 - 严格模式：休息结束前不能跳过
 - 关闭主窗口会进入托盘，计时继续
+- 可选坐姿监控：本机摄像头检测低头、驼背、离屏太近、歪头等，画面不上传。检测算法参考 [Upright](https://github.com/LinklyAI/upright)
 
 ## 开发
 
@@ -33,7 +34,9 @@ npm run tauri build
 - Windows：`src-tauri/target/release/bundle/nsis/`
 - macOS：`src-tauri/target/release/bundle/dmg/`
 
-主窗口点「试做 45 秒」可以立刻预览全屏课间操。
+主窗口点「试做 45 秒」可以立刻预览全屏课间操。打开「坐姿监控」后允许摄像头，端正坐好点「校准 3 秒」，之后歪了会语音/提示音提醒。课间操期间会自动暂停检测。
+
+首次 `npm run tauri dev` / `npm run build` 会下载约 9 MB 的 MediaPipe 模型到 `public/models/`（仅本机使用）。
 
 ## GitHub Actions 打包
 

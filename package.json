@@ -4,12 +4,16 @@
   "version": "0.1.1",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
+    "copy-wasm": "node scripts/copy-wasm.mjs",
+    "fetch-models": "node scripts/fetch-models.mjs",
+    "prepare-vision": "node scripts/copy-wasm.mjs && node scripts/fetch-models.mjs",
+    "dev": "npm run prepare-vision && vite",
+    "build": "npm run prepare-vision && tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.0.1",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2"
   },

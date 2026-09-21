@@ -55,6 +55,11 @@ export function playBell(kind: "start" | "end"): void {
   }
 }
 
+export function playPostureNudge(): void {
+  tone(880, 0.12, 0.07, "sine");
+  setTimeout(() => tone(660, 0.16, 0.08, "sine"), 120);
+}
+
 function pickZhVoice(): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis.getVoices();
   return (

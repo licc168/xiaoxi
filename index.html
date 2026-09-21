@@ -12,7 +12,7 @@
       <header class="hero">
         <div class="brand">
           <h1>小息</h1>
-          <p>到点就做操，动动手扭扭脖子</p>
+          <p>到点做操，坐姿歪了也会提醒</p>
         </div>
         <div class="mascot" id="mascot"></div>
       </header>
@@ -35,6 +35,37 @@
         <button type="button" id="restNow">马上课间操</button>
         <button type="button" class="ghost" id="preview">试做 45 秒</button>
       </div>
+
+      <section class="panel posture-panel" id="posturePanel" hidden>
+        <div class="posture-row">
+          <div class="posture-cam">
+            <video id="postureVideo" playsinline muted autoplay></video>
+            <canvas id="postureCanvas"></canvas>
+          </div>
+          <div class="posture-meta">
+            <p class="posture-status" id="postureStatus" data-tone="idle">未开启</p>
+            <div class="posture-actions">
+              <button type="button" id="postureCalibrate">校准 3 秒</button>
+              <label class="posture-sens">
+                灵敏度
+                <select id="postureSensitivity" aria-label="坐姿灵敏度">
+                  <option value="low">低</option>
+                  <option value="normal" selected>中</option>
+                  <option value="high">高</option>
+                </select>
+              </label>
+              <label class="posture-sens" id="postureCameraWrap" hidden>
+                摄像头
+                <select id="postureCamera" aria-label="摄像头">
+                  <option value="">自动</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="posture-chips" id="postureChips" aria-label="坐姿检测项"></div>
+        <p class="posture-note">画面只在本机处理。把手机放屏幕旁，镜头正对人脸、不要从背后拍。点色块可关某一项。</p>
+      </section>
 
       <section class="panel last-summary" id="lastSummary" hidden>
         <div class="sum-block" data-sum-today hidden>
@@ -90,13 +121,17 @@
           工作总结
           <input id="summary" type="checkbox" checked />
         </label>
+        <label class="toggle" title="用摄像头在本机检测坐姿，画面不上传">
+          坐姿监控
+          <input id="posture" type="checkbox" />
+        </label>
       </section>
 
       <div class="row-btns">
         <button type="button" class="ghost" id="reset">重置</button>
         <button type="button" class="ghost" id="pause">暂停</button>
       </div>
-      <p class="hint">关窗进托盘，计时继续。总结按今天累计，只记本机软件、按键和 Git 行数。</p>
+      <p class="hint">关窗进托盘，计时继续。坐姿检测在本机完成，画面不上传。</p>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
