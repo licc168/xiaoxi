@@ -22,7 +22,13 @@ export class Overlay {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!metrics) return;
 
-    const { leftIris, rightIris, forehead, chin, ears, shoulders } = metrics.points;
+    const raw = metrics.points;
+    const leftIris = raw.leftIris;
+    const rightIris = raw.rightIris;
+    const forehead = raw.forehead;
+    const chin = raw.chin;
+    const ears = raw.ears;
+    const shoulders = raw.shoulders;
     const issues = verdict?.issues;
     const eyeColor = issues?.tooClose.active || issues?.headTilt.active || issues?.blink.active ? COLOR_BAD : COLOR_OK;
     const headColor = issues?.headDown.active ? COLOR_BAD : COLOR_OK;

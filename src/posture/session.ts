@@ -3,22 +3,33 @@ import { PostureAlerter, requestNotifyPermission } from "./alerts";
 import { Calibrator, loadBaseline, saveBaseline } from "./calibration";
 import { bumpCameraResolution, listCameras, openCamera } from "./camera";
 import { alarmMessage, buildChips, renderChips } from "./chips";
-import { BLINK_MIN_FPS, CALIBRATION_MS, RULES, TICK_MS, headTiltRule, isHeadTiltLimit } from "./config";
+import {
+  BLINK_MIN_FPS,
+  CALIBRATION_MS,
+  RULES,
+  TICK_MS,
+  distanceRule,
+  headTiltRule,
+  isDistanceLimit,
+  isHeadTiltLimit,
+} from "./config";
 import { PostureJudge } from "./judge";
 import { hasPose, Landmarkers, type RawDetection } from "./landmarkers";
 import { computeMetrics } from "./metrics";
 import { Overlay } from "./overlay";
 import {
   loadCameraId,
+  loadDistanceLimit,
   loadHeadTiltLimit,
   loadMutedIssues,
   loadSensitivity,
   saveCameraId,
+  saveDistanceLimit,
   saveHeadTiltLimit,
   saveMutedIssues,
   saveSensitivity,
 } from "./storage";
-import type { Baseline, Issue, Sensitivity } from "./types";
+import type { Baseline, FrameMetrics, Issue, Sensitivity } from "./types";
 
 export interface PostureHost {
   app: HTMLElement;
@@ -29,6 +40,7 @@ export interface PostureHost {
   calibrate: HTMLButtonElement;
   sensitivity: HTMLSelectElement;
   tilt: HTMLSelectElement;
+  distance: HTMLSelectElement;
   camera: HTMLSelectElement;
 }
 
@@ -39,6 +51,7 @@ export class PostureSession {
   private baseline: Baseline | null = loadBaseline();
   private sensitivity: Sensitivity = loadSensitivity();
   private tiltLimit = loadHeadTiltLimit();
+  private distanceLimit = loadDistanceLimit();
   private muted: Set<Issue> = loadMutedIssues();
   private stream: MediaStream | null = null;
   private timer: number | null = null;
@@ -51,6 +64,8 @@ export class PostureSession {
   private generation = 0;
   private starting = false;
   private startPromise: Promise<void> | null = null;
+  private facingSamples: number[] = [];
+  private worldTiltSamples: number[] = [];
 
   constructor(private readonly host: PostureHost) {
     this.overlay = new Overlay(host.canvas);
@@ -71,6 +86,14 @@ export class PostureSession {
       this.tiltLimit = value;
       saveHeadTiltLimit(value);
       this.judge?.setHeadTiltLimit(value);
+    });
+    host.distance.value = String(this.distanceLimit);
+    host.distance.addEventListener("change", () => {
+      const value = Number(host.distance.value);
+      if (!isDistanceLimit(value)) return;
+      this.distanceLimit = value;
+      saveDistanceLimit(value);
+      this.judge?.setDistanceLimit(value);
     });
     host.camera.addEventListener("change", () => {
       const deviceId = host.camera.value;
@@ -253,7 +276,7 @@ export class PostureSession {
   private createJudge(base: Baseline): PostureJudge {
     const created = new PostureJudge(
       base,
-      { ...RULES, headTilt: headTiltRule(this.tiltLimit) },
+      { ...RULES, headTilt: headTiltRule(this.tiltLimit), tooClose: distanceRule(this.distanceLimit) },
       this.sensitivity,
     );
     created.setMuted(this.muted);
@@ -297,6 +320,7 @@ export class PostureSession {
       return;
     }
 
+    if (metrics) this.rememberFacing(metrics);
     const verdict = this.judge ? this.judge.update(metrics, now) : null;
     this.overlay.draw(metrics, verdict);
     renderChips(this.host.chips, verdict, this.muted);
@@ -321,6 +345,8 @@ export class PostureSession {
       return;
     }
     this.baseline = result;
+    this.facingSamples = [];
+    this.worldTiltSamples = [];
     saveBaseline(result);
     this.judge = this.createJudge(result);
     this.alerter.reset();
@@ -339,6 +365,35 @@ export class PostureSession {
   private setStatus(tone: "idle" | "busy" | "ok" | "bad", text: string): void {
     this.host.status.textContent = text;
     this.host.status.dataset.tone = tone;
+  }
+
+  private rememberFacing(metrics: FrameMetrics): void {
+    const baseline = this.baseline;
+    const baseShoulders = baseline?.shoulders;
+    const live = metrics.shoulders;
+    if (!baseline || !baseShoulders || !live) return;
+    const yawKnown = baseline.yaw !== undefined;
+    const worldKnown = typeof baseShoulders.worldTilt === "number";
+    if (yawKnown && worldKnown) return;
+    if (Math.abs(live.tilt - baseShoulders.tilt) > 5) {
+      this.facingSamples = [];
+      this.worldTiltSamples = [];
+      return;
+    }
+    this.facingSamples.push(metrics.yaw);
+    if (typeof live.worldTilt === "number") this.worldTiltSamples.push(live.worldTilt);
+    if (this.facingSamples.length < 8) return;
+    const learnedWorld = !worldKnown && this.worldTiltSamples.length >= 8;
+    if (!yawKnown) {
+      baseline.yaw = this.facingSamples.reduce((sum, value) => sum + value, 0) / this.facingSamples.length;
+    }
+    if (learnedWorld) {
+      baseShoulders.worldTilt =
+        this.worldTiltSamples.reduce((sum, value) => sum + value, 0) / this.worldTiltSamples.length;
+    }
+    this.facingSamples = [];
+    if (learnedWorld || typeof live.worldTilt !== "number") this.worldTiltSamples = [];
+    if (!yawKnown || learnedWorld) saveBaseline(baseline);
   }
 }
 

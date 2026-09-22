@@ -6,18 +6,19 @@ import {
   NUDGE_SEVERITY,
   SENSITIVITY_PRESETS,
   SEVERITY_RAMP_MS,
-  SIDE_LEAN_LATERAL,
   SIDE_LEAN_TILT_DEG,
+  YAW_ASIDE_DEG,
   SITTING_ABSENCE_RESET_MS,
   SLOUCH_NOSE_DROP,
   SLOUCH_TORSO_DROP,
   SMOOTHING_TAU_MS,
   UNSCALED_ISSUES,
   UNSMOOTHED_ISSUES,
+  distanceRule,
   headTiltRule,
   type SensitivityPreset,
 } from "./config";
-import { computeSignals } from "./signals";
+import { computeSignals, type ShoulderSignals } from "./signals";
 import type { Baseline, FrameMetrics, Issue, IssueRule, IssueState, Sensitivity, Verdict } from "./types";
 
 const ISSUES: readonly Issue[] = [
@@ -187,6 +188,10 @@ export class PostureJudge {
     this.trackers.headTilt = new IssueTracker(headTiltRule(degrees), () => null, true);
   }
 
+  setDistanceLimit(percent: number): void {
+    this.trackers.tooClose = new IssueTracker(distanceRule(percent), () => null, true);
+  }
+
   setMuted(issues: ReadonlySet<Issue>): void {
     this.muted = issues;
   }
@@ -245,7 +250,7 @@ export class PostureJudge {
       slouch = sig.noseDrop / SLOUCH_NOSE_DROP;
     }
 
-    const sideLean = sh ? Math.max(sh.tiltDelta / SIDE_LEAN_TILT_DEG, sh.lateralDelta / SIDE_LEAN_LATERAL) : null;
+    const sideLean = sh ? sideLeanDeviation(sh, sig.yawDelta) : null;
 
     return {
       tooClose: sig.closer,
@@ -260,4 +265,18 @@ export class PostureJudge {
       lookAway,
     };
   }
+}
+
+function sideLeanDeviation(shoulders: ShoulderSignals, yawDelta: number | null): number {
+  const imageScore = shoulders.tiltDelta / SIDE_LEAN_TILT_DEG;
+  const levelScore = shoulders.worldTilt === null ? null : shoulders.worldTilt / SIDE_LEAN_TILT_DEG;
+  const worldScore =
+    shoulders.worldTiltDelta === null ? null : shoulders.worldTiltDelta / SIDE_LEAN_TILT_DEG;
+  const lookingAside = yawDelta !== null && yawDelta >= YAW_ASIDE_DEG;
+  // Nose shift and the flat shoulder line both move when the head turns toward
+  // another screen. 3D shoulder height, compared with the usual facing, does not.
+  if (lookingAside) return worldScore ?? levelScore ?? 0;
+  if (worldScore !== null) return Math.max(imageScore, worldScore);
+  if (levelScore !== null) return Math.min(imageScore, levelScore);
+  return imageScore;
 }

@@ -56,6 +56,7 @@ export class Calibrator {
       noseY: median(this.samples.map((s) => s.noseY)),
       faceHeight: median(this.samples.map((s) => s.faceHeight)),
       shoulders,
+      yaw: median(this.samples.map((s) => s.yaw)),
       createdAt: Date.now(),
     };
   }
@@ -107,6 +108,7 @@ function isBaseline(value: unknown): value is Baseline {
     isNum(v.noseY) &&
     isNum(v.faceHeight) &&
     (v.shoulders === null || isShoulderMetrics(v.shoulders)) &&
+    (v.yaw === undefined || isNum(v.yaw)) &&
     isNum(v.createdAt)
   );
 }

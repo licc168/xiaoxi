@@ -34,12 +34,16 @@ export interface ShoulderMetrics {
   usesEars: boolean;
   lateral: number;
   headForward: number;
+  /** Shoulder height difference in 3D, degrees. 0 means the shoulders are level. */
+  worldTilt?: number | null;
 }
 
 export interface FrameMetrics {
   ipd: number;
   pitch: number;
   roll: number;
+  /** Head turn left/right, degrees. 0 means the nose is centered between the eyes. */
+  yaw: number;
   noseY: number;
   faceHeight: number;
   eyeClosed: number | null;
@@ -61,6 +65,8 @@ export interface Baseline {
   noseY: number;
   faceHeight: number;
   shoulders: ShoulderMetrics | null;
+  /** Yaw at calibration. Missing on baselines saved before head-turn was measured. */
+  yaw?: number;
   createdAt: number;
 }
 

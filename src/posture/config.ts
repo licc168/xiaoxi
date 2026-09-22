@@ -23,7 +23,8 @@ export const HEAD_PITCH_SIGN = 1;
 export const SLOUCH_TORSO_DROP = 0.12;
 export const SLOUCH_NOSE_DROP = 0.4;
 export const SIDE_LEAN_TILT_DEG = 14;
-export const SIDE_LEAN_LATERAL = 0.3;
+/** Head turn past this, relative to the calibrated facing, is looking at another screen. */
+export const YAW_ASIDE_DEG = 15;
 
 export const SITTING_LIMIT_MIN = 45;
 export const SITTING_ABSENCE_RESET_MS = 120000;
@@ -71,7 +72,26 @@ export function headTiltRule(limit: number): IssueRule {
   };
 }
 
-export const UNSCALED_ISSUES: ReadonlySet<Issue> = new Set(["blink", "sitting", "lookAway", "headTilt"]);
+/** How much larger the face may look than at calibration before "too close" fires. 100 = off. */
+export const DISTANCE_LIMITS = [8, 12, 25, 40, 100] as const;
+export type DistanceLimit = (typeof DISTANCE_LIMITS)[number];
+export const DEFAULT_DISTANCE_LIMIT: DistanceLimit = 12;
+
+export function isDistanceLimit(value: number): value is DistanceLimit {
+  return (DISTANCE_LIMITS as readonly number[]).includes(value);
+}
+
+export function distanceRule(percent: number): IssueRule {
+  const enter = percent >= 100 ? 10 : percent / 100;
+  return {
+    enter,
+    exit: enter / 2,
+    enterMs: 3000,
+    exitMs: 1500,
+  };
+}
+
+export const UNSCALED_ISSUES: ReadonlySet<Issue> = new Set(["blink", "sitting", "lookAway", "headTilt", "tooClose"]);
 export const UNSMOOTHED_ISSUES: ReadonlySet<Issue> = new Set(["blink", "sitting", "lookAway"]);
 
 export interface SensitivityPreset {

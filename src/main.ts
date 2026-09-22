@@ -30,6 +30,7 @@ const posturePanel = document.querySelector("#posturePanel") as HTMLElement;
 const appEl = document.querySelector(".app") as HTMLElement;
 const postureCam = document.querySelector("#postureCam") as HTMLElement;
 const posturePreviewMask = document.querySelector("#posturePreviewMask") as HTMLElement;
+const settingsMask = document.querySelector("#settingsMask") as HTMLElement;
 
 const posture = new PostureSession({
   app: appEl,
@@ -40,6 +41,7 @@ const posture = new PostureSession({
   calibrate: document.querySelector("#postureCalibrate") as HTMLButtonElement,
   sensitivity: document.querySelector("#postureSensitivity") as HTMLSelectElement,
   tilt: document.querySelector("#postureTilt") as HTMLSelectElement,
+  distance: document.querySelector("#postureDistance") as HTMLSelectElement,
   camera: document.querySelector("#postureCamera") as HTMLSelectElement,
 });
 
@@ -195,6 +197,22 @@ postureInput.addEventListener("change", () => {
   void persist();
 });
 
+function setSettingsOpen(open: boolean): void {
+  settingsMask.hidden = !open;
+}
+
+document.querySelector("#openSettings")?.addEventListener("click", () => {
+  setSettingsOpen(true);
+});
+
+document.querySelector("#closeSettings")?.addEventListener("click", () => {
+  setSettingsOpen(false);
+});
+
+settingsMask.addEventListener("click", (event) => {
+  if (event.target === settingsMask) setSettingsOpen(false);
+});
+
 function setPreviewOpen(open: boolean): void {
   appEl.classList.toggle("posture-preview-open", open);
   posturePreviewMask.hidden = !open;
@@ -263,6 +281,11 @@ document.querySelector("#preview")?.addEventListener("click", async () => {
 });
 
 window.addEventListener("keydown", (e) => {
+  if (e.code === "Escape" && !settingsMask.hidden) {
+    e.preventDefault();
+    setSettingsOpen(false);
+    return;
+  }
   if (e.code === "Escape" && appEl.classList.contains("posture-preview-open")) {
     e.preventDefault();
     setPreviewOpen(false);

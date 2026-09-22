@@ -1,4 +1,4 @@
-import type { Classifications, Matrix, NormalizedLandmark } from "@mediapipe/tasks-vision";
+import type { Classifications, Landmark, Matrix, NormalizedLandmark } from "@mediapipe/tasks-vision";
 import { HEAD_PITCH_SIGN } from "./config";
 import type { RawDetection } from "./landmarkers";
 import type { FrameMetrics, Point, ShoulderMetrics } from "./types";
@@ -36,8 +36,23 @@ function lineTiltDeg(a: Point, b: Point): number {
   return Math.atan(dy / dx) * RAD_TO_DEG;
 }
 
-function isVisible(landmark: NormalizedLandmark): boolean {
+function isVisible(landmark: { visibility?: number }): boolean {
   return (landmark.visibility ?? 1) >= MIN_VISIBILITY;
+}
+
+function yawDeg(nose: NormalizedLandmark, leftEye: NormalizedLandmark, rightEye: NormalizedLandmark): number {
+  const midX = (leftEye.x + rightEye.x) / 2;
+  const ipd = Math.hypot(rightEye.x - leftEye.x, rightEye.y - leftEye.y);
+  if (ipd < 1e-4) return 0;
+  // Nose protrusion is about 0.55 of IPD, so this is a yaw angle rather than a raw ratio.
+  return Math.atan2((nose.x - midX) / ipd, 0.55) * RAD_TO_DEG;
+}
+
+function worldShoulderTiltDeg(left: Landmark, right: Landmark): number | null {
+  if (!isVisible(left) || !isVisible(right)) return null;
+  const span = Math.hypot(left.x - right.x, left.z - right.z);
+  if (span < 1e-4) return null;
+  return Math.abs(Math.atan2(left.y - right.y, span) * RAD_TO_DEG);
 }
 
 function pitchFromMatrix(matrix: Matrix | undefined): number | null {
@@ -93,6 +108,9 @@ function shoulderMetrics(
       ? [toPx(leftEar, width, height), toPx(rightEar, width, height)]
       : null;
   const head = ears ? mid(ears[0], ears[1]) : nose;
+  const world = raw.pose.worldLandmarks[0];
+  const worldLeft = world?.[POSE.leftShoulder];
+  const worldRight = world?.[POSE.rightShoulder];
 
   return {
     metrics: {
@@ -104,6 +122,7 @@ function shoulderMetrics(
       usesEars: ears !== null,
       lateral: (nose.x - shoulderMid.x) / shoulderWidth,
       headForward: ipd / shoulderWidth,
+      worldTilt: worldLeft && worldRight ? worldShoulderTiltDeg(worldLeft, worldRight) : null,
     },
     shoulders: [leftPx, rightPx],
     ears,
@@ -136,6 +155,7 @@ export function computeMetrics(raw: RawDetection, width: number, height: number)
     ipd,
     pitch,
     roll: lineTiltDeg(leftIrisPx, rightIrisPx),
+    yaw: yawDeg(noseTip, leftIris, rightIris),
     noseY: nosePx.y,
     faceHeight: dist(foreheadPx, chinPx),
     eyeClosed: eyeClosure(raw.face.faceBlendshapes[0]),

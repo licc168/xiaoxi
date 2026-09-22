@@ -11,7 +11,10 @@
     <div class="app">
       <header class="hero">
         <div class="brand">
-          <h1>小息</h1>
+          <div class="brand-top">
+            <h1>小息</h1>
+            <button type="button" class="ghost" id="openSettings">设置</button>
+          </div>
           <p>到点做操，坐姿歪了也会提醒</p>
         </div>
         <div class="mascot" id="mascot"></div>
@@ -36,57 +39,39 @@
         <button type="button" class="ghost" id="preview">试做 45 秒</button>
       </div>
 
-      <section class="panel posture-panel" id="posturePanel" hidden>
-        <div class="posture-row">
-          <div class="posture-cam-slot">
-            <div
-              class="posture-cam"
-              id="postureCam"
-              role="button"
-              tabindex="0"
-              aria-label="摄像头预览"
-              aria-expanded="false"
-              title="点击放大"
-            >
-              <div class="posture-cam-stage">
-                <video id="postureVideo" playsinline muted autoplay></video>
-                <canvas id="postureCanvas"></canvas>
+      <section class="panel">
+        <label class="toggle" title="用摄像头在本机检测坐姿，画面不上传">
+          坐姿监控
+          <input id="posture" type="checkbox" />
+        </label>
+        <div class="posture-panel" id="posturePanel" hidden>
+          <div class="posture-row">
+            <div class="posture-cam-slot">
+              <div
+                class="posture-cam"
+                id="postureCam"
+                role="button"
+                tabindex="0"
+                aria-label="摄像头预览"
+                aria-expanded="false"
+                title="点击放大"
+              >
+                <div class="posture-cam-stage">
+                  <video id="postureVideo" playsinline muted autoplay></video>
+                  <canvas id="postureCanvas"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="posture-meta">
+              <p class="posture-status" id="postureStatus" data-tone="idle">未开启</p>
+              <div class="posture-actions">
+                <button type="button" id="postureCalibrate">校准 3 秒</button>
               </div>
             </div>
           </div>
-          <div class="posture-meta">
-            <p class="posture-status" id="postureStatus" data-tone="idle">未开启</p>
-            <div class="posture-actions">
-              <button type="button" id="postureCalibrate">校准 3 秒</button>
-              <label class="posture-sens">
-                灵敏度
-                <select id="postureSensitivity" aria-label="坐姿灵敏度">
-                  <option value="low">低</option>
-                  <option value="normal" selected>中</option>
-                  <option value="high">高</option>
-                </select>
-              </label>
-              <label class="posture-sens" title="看左右屏幕可调大。180° 表示左右转头都不提醒歪头">
-                歪头
-                <select id="postureTilt" aria-label="歪头允许范围">
-                  <option value="12">12° 默认</option>
-                  <option value="30">30°</option>
-                  <option value="45">45°</option>
-                  <option value="90">90°</option>
-                  <option value="180">180° 不限制</option>
-                </select>
-              </label>
-              <label class="posture-sens" id="postureCameraWrap" hidden>
-                摄像头
-                <select id="postureCamera" aria-label="摄像头">
-                  <option value="">自动</option>
-                </select>
-              </label>
-            </div>
-          </div>
+          <div class="posture-chips" id="postureChips" aria-label="坐姿检测项"></div>
+          <p class="posture-note">画面只在本机处理。把手机放屏幕旁，镜头正对人脸、不要从背后拍。点色块可关某一项。</p>
         </div>
-        <div class="posture-chips" id="postureChips" aria-label="坐姿检测项"></div>
-        <p class="posture-note">画面只在本机处理。把手机放屏幕旁，镜头正对人脸、不要从背后拍。点色块可关某一项。</p>
       </section>
 
       <section class="panel last-summary" id="lastSummary" hidden>
@@ -126,35 +111,72 @@
         </div>
       </section>
 
-      <section class="panel toggles">
-        <label class="toggle">
-          语音口令
-          <input id="voice" type="checkbox" checked />
-        </label>
-        <label class="toggle">
-          节拍提示音
-          <input id="beat" type="checkbox" checked />
-        </label>
-        <label class="toggle" title="休息结束前不能跳过">
-          严格模式
-          <input id="strict" type="checkbox" />
-        </label>
-        <label class="toggle">
-          工作总结
-          <input id="summary" type="checkbox" checked />
-        </label>
-        <label class="toggle" title="用摄像头在本机检测坐姿，画面不上传">
-          坐姿监控
-          <input id="posture" type="checkbox" />
-        </label>
-      </section>
-
       <div class="row-btns">
         <button type="button" class="ghost" id="reset">重置</button>
         <button type="button" class="ghost" id="pause">暂停</button>
       </div>
       <p class="hint">关窗进托盘，计时继续。坐姿检测在本机完成，画面不上传。</p>
       <div class="posture-preview-mask" id="posturePreviewMask" hidden></div>
+      <div class="settings-mask" id="settingsMask" hidden>
+        <section class="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+          <div class="settings-head">
+            <h2 id="settingsTitle">设置</h2>
+            <button type="button" class="ghost" id="closeSettings">关闭</button>
+          </div>
+          <h3>提醒</h3>
+          <label class="toggle">
+            语音口令
+            <input id="voice" type="checkbox" checked />
+          </label>
+          <label class="toggle">
+            节拍提示音
+            <input id="beat" type="checkbox" checked />
+          </label>
+          <label class="toggle" title="休息结束前不能跳过">
+            严格模式
+            <input id="strict" type="checkbox" />
+          </label>
+          <label class="toggle">
+            工作总结
+            <input id="summary" type="checkbox" checked />
+          </label>
+          <h3>坐姿</h3>
+          <div class="field">
+            <label for="postureSensitivity">灵敏度</label>
+            <select id="postureSensitivity" aria-label="坐姿灵敏度">
+              <option value="low">低</option>
+              <option value="normal" selected>中</option>
+              <option value="high">高</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="postureDistance" title="和校准时的坐姿比。脸近了这么多才提醒离远一点">距离</label>
+            <select id="postureDistance" aria-label="离屏幕远近">
+              <option value="8">近 8% 就提醒</option>
+              <option value="12" selected>近 12% 默认</option>
+              <option value="25">近 25% 才提醒</option>
+              <option value="40">近 40% 才提醒</option>
+              <option value="100">不提醒</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="postureTilt" title="看左右屏幕可调大。180° 表示左右转头都不提醒歪头">歪头</label>
+            <select id="postureTilt" aria-label="歪头允许范围">
+              <option value="12">12° 默认</option>
+              <option value="30">30°</option>
+              <option value="45">45°</option>
+              <option value="90">90°</option>
+              <option value="180">180° 不限制</option>
+            </select>
+          </div>
+          <label class="field posture-sens" id="postureCameraWrap" hidden>
+            摄像头
+            <select id="postureCamera" aria-label="摄像头">
+              <option value="">自动</option>
+            </select>
+          </label>
+        </section>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
