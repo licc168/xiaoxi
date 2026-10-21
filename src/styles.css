@@ -73,6 +73,26 @@ button, input {
   font-size: 12px;
 }
 
+.focus-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.focus-line select {
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: #f6f0e6;
+  border-radius: 8px;
+  padding: 2px 6px;
+  max-width: 148px;
+}
+
 .mascot {
   width: 88px;
   height: 76px;

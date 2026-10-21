@@ -53,7 +53,7 @@ export class Landmarkers {
           minFacePresenceConfidence: 0.3,
           minTrackingConfidence: 0.3,
           outputFacialTransformationMatrixes: true,
-          outputFaceBlendshapes: true,
+          outputFaceBlendshapes: false,
         });
         const pose = await PoseLandmarker.createFromOptions(vision, {
           baseOptions: { modelAssetPath: MODEL_URLS.pose, delegate },

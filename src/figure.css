@@ -499,6 +499,42 @@
   animation: shake-knee-r 0.5s ease-in-out infinite;
 }
 
+.puppet[data-move="pelvis"] .stage-body,
+.puppet[data-move="hip"] .stage-body,
+.puppet[data-move="glute"] .stage-body {
+  perspective: 700px;
+}
+.puppet[data-move="pelvis"] .upper-group {
+  animation: pelvis-rock var(--phrase) infinite;
+}
+.puppet[data-move="hip"] .upper-group {
+  animation: hip-lean var(--phrase) infinite;
+}
+.puppet[data-move="hip"] .leg.left {
+  animation: hip-back-l var(--phrase) infinite;
+}
+.puppet[data-move="hip"] .leg.right {
+  animation: hip-back-r var(--phrase) infinite;
+}
+.puppet[data-move="hip"] .arm.left {
+  animation: hip-arm-l var(--phrase) infinite;
+}
+.puppet[data-move="hip"] .arm.right {
+  animation: hip-arm-r var(--phrase) infinite;
+}
+.puppet[data-move="glute"] .upper-group {
+  animation: glute-tuck var(--phrase) infinite;
+}
+.puppet[data-move="glute"] .leg.left {
+  animation: glute-leg-l var(--phrase) infinite;
+}
+.puppet[data-move="glute"] .leg.right {
+  animation: glute-leg-r var(--phrase) infinite;
+}
+.puppet[data-move="chin"] .head-group {
+  animation: chin-tuck var(--phrase) infinite;
+}
+
 @keyframes shadow-breathe {
   0%, 100% { transform: translateX(-50%) scaleX(1); opacity: 0.28; }
   50% { transform: translateX(-50%) scaleX(1.08); opacity: 0.22; }
@@ -810,4 +846,48 @@
 @keyframes shake-knee-r {
   0%, 100% { transform: rotate(0); }
   50% { transform: rotate(-6deg); }
+}
+
+@keyframes pelvis-rock {
+  0%, 8%, 50%, 58%, 100% { transform: rotateX(0deg); }
+  16%, 42% { transform: rotateX(16deg); }
+  66%, 92% { transform: rotateX(-12deg); }
+}
+@keyframes hip-lean {
+  0%, 8%, 50%, 58%, 100% { transform: rotateX(0deg); }
+  16%, 42%, 66%, 92% { transform: rotateX(10deg); }
+}
+@keyframes hip-back-l {
+  0%, 50%, 100% { transform: translate(0, 0) rotate(0); }
+  16%, 42% { transform: translate(-6px, 8px) rotate(14deg); }
+}
+@keyframes hip-back-r {
+  0%, 50%, 100% { transform: translate(0, 0) rotate(0); }
+  66%, 92% { transform: translate(6px, 8px) rotate(-14deg); }
+}
+@keyframes hip-arm-l {
+  0%, 50%, 100% { transform: rotate(8deg); }
+  16%, 42% { transform: rotate(-36deg); }
+  66%, 92% { transform: rotate(-16deg); }
+}
+@keyframes hip-arm-r {
+  0%, 50%, 100% { transform: rotate(-8deg); }
+  16%, 42% { transform: rotate(16deg); }
+  66%, 92% { transform: rotate(36deg); }
+}
+@keyframes glute-tuck {
+  0%, 12%, 50%, 62%, 100% { transform: rotateX(0deg); }
+  18%, 42%, 68%, 92% { transform: rotateX(-10deg); }
+}
+@keyframes glute-leg-l {
+  0%, 12%, 50%, 62%, 100% { transform: rotate(0); }
+  18%, 42%, 68%, 92% { transform: rotate(7deg); }
+}
+@keyframes glute-leg-r {
+  0%, 12%, 50%, 62%, 100% { transform: rotate(0); }
+  18%, 42%, 68%, 92% { transform: rotate(-7deg); }
+}
+@keyframes chin-tuck {
+  0%, 10%, 50%, 60%, 100% { transform: translateY(0); }
+  18%, 42%, 68%, 92% { transform: translateY(8px); }
 }

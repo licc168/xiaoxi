@@ -12,7 +12,11 @@ export type MoveId =
   | "reach-up"
   | "wrists"
   | "eyes"
-  | "shake";
+  | "shake"
+  | "pelvis"
+  | "hip"
+  | "glute"
+  | "chin";
 
 export interface Exercise {
   id: string;
@@ -159,6 +163,142 @@ export const ROUTINE: Exercise[] = [
     closing: true,
   },
 ];
+
+export type FocusId =
+  | "general"
+  | "pelvis"
+  | "head"
+  | "chest"
+  | "neck"
+  | "wrists"
+  | "eyes"
+  | "side";
+
+export const FOCUSES: { id: FocusId; label: string }[] = [
+  { id: "general", label: "通用课间操" },
+  { id: "pelvis", label: "骨盆前倾" },
+  { id: "head", label: "头前引" },
+  { id: "chest", label: "圆肩含胸" },
+  { id: "neck", label: "颈肩" },
+  { id: "wrists", label: "手腕" },
+  { id: "eyes", label: "眼睛" },
+  { id: "side", label: "身体一侧" },
+];
+
+/** Shown with a chosen focus. Not a waiver: injury disclaimers do not hold. */
+export const FOCUS_NOTE =
+  "这是可选的工间活动，不是医疗或姿势矫正。疼、麻、头晕就停。";
+
+const FOCUS_IDS = new Set<string>(FOCUSES.map((item) => item.id));
+
+export function normalizeFocus(focus: string | undefined | null): FocusId {
+  return focus && FOCUS_IDS.has(focus) ? (focus as FocusId) : "general";
+}
+
+function pick(id: string): Exercise {
+  const found = ROUTINE.find((item) => item.id === id);
+  if (!found) throw new Error(`missing exercise ${id}`);
+  return found;
+}
+
+function withCopy(base: Exercise, patch: Partial<Exercise> & { id: string }): Exercise {
+  return { ...base, ...patch };
+}
+
+const PELVIS: Exercise[] = [
+  {
+    id: "pelvis-rock",
+    name: "骨盆前后倾",
+    section: "髋和腰",
+    instruction: "坐或站都可以。骨盆慢慢向前倾，再慢慢向后收，停在你觉得好待的位置。肩膀别跟着晃。疼就减小幅度。",
+    speakStart: "髋和腰。骨盆慢慢向前，再慢慢收回来。肩膀别晃。",
+    cues: ["慢慢向前", "再收回来", "停在中间", "肩膀别晃"],
+    move: "pelvis",
+    sets: 4,
+  },
+  {
+    id: "pelvis-hip",
+    name: "大腿根前侧",
+    section: "髋和腰",
+    instruction: "扶着桌子或椅背。一只脚向后撤半步，后膝微屈。大腿根前面有拉伸感就停住，再换另一侧。",
+    speakStart: "扶稳。一只脚向后撤一点。有拉伸感就停，再换边。",
+    cues: ["左侧向后撤", "换右侧", "再做左侧", "再换右侧"],
+    move: "hip",
+    sets: 4,
+  },
+  {
+    id: "pelvis-glute",
+    name: "夹臀",
+    section: "髋和腰",
+    instruction: "呼气时轻轻夹一下臀，停两秒再放松。腰不要向后硬撑。方便躺下时，可以改成屈膝把髋抬起再放下。",
+    speakStart: "呼气夹一下臀，再放松。腰不要向后撑。",
+    cues: ["呼气夹一下", "放松", "再夹一下", "腰不要后撑"],
+    move: "glute",
+    sets: 4,
+  },
+  {
+    id: "pelvis-ribs",
+    name: "呼气收肋骨",
+    section: "髋和腰",
+    instruction: "回到刚才好待的位置。吸气时肚子轻轻鼓，呼气时肋骨向下收。不要憋气。",
+    speakStart: "吸气。呼气时肋骨轻轻落下。不要憋气。",
+    cues: ["吸气", "肋骨落下", "再吸一次", "慢慢呼气"],
+    move: "breathe",
+    sets: 4,
+  },
+  withCopy(pick("shake"), { id: "pelvis-shake" }),
+];
+
+const chin: Exercise = {
+  id: "chin",
+  name: "收下巴",
+  section: "头和颈",
+  instruction: "眼睛看前方。下巴轻轻往后收，像后脑靠近衣领，停两拍再松开。不要仰头，也不要用力低头。",
+  speakStart: "眼睛看前方。下巴轻轻往后收，不要仰头。",
+  cues: ["下巴后收", "松开", "再收一次", "不要仰头"],
+  move: "chin",
+  sets: 4,
+};
+
+const ROUTINES: Record<FocusId, Exercise[]> = {
+  general: ROUTINE,
+  pelvis: PELVIS,
+  head: [
+    chin,
+    withCopy(pick("chest-open"), {
+      id: "head-chest",
+      section: "头和胸口",
+      name: "打开胸口",
+      instruction: "双臂向两侧慢慢打开，肩胛轻轻靠拢，下巴保持微收。不要把头仰起来。",
+      speakStart: "双臂打开。下巴微收，不要仰头。",
+      cues: ["打开", "肩放松", "再打开", "下巴别抬"],
+    }),
+    pick("shoulder-roll"),
+    pick("shake"),
+  ],
+  chest: [pick("chest-open"), pick("shoulder-roll"), pick("reach-up"), pick("shake")],
+  neck: [pick("shrug"), pick("neck-lr"), pick("side-bend"), pick("shake")],
+  wrists: [pick("wrists"), pick("shake")],
+  eyes: [pick("eyes"), pick("breathe"), pick("shake")],
+  side: [
+    withCopy(pick("side-bend"), {
+      id: "side-easy",
+      instruction: "一手叉腰，另一臂上举，上体向侧弯。幅度自己定，觉得紧就停住。不要甩。",
+      speakStart: "向一侧弯。幅度自己定，觉得紧就停。",
+      cues: ["向左弯", "向右弯", "再向左", "再向右"],
+    }),
+    withCopy(pick("twist"), {
+      id: "side-twist",
+      instruction: "两脚分开站稳。上体慢慢转到一侧再回来，髋和脚不要跟着转。疼就停。",
+      speakStart: "慢慢转体。脚不要动，疼就停。",
+    }),
+    pick("shake"),
+  ],
+};
+
+export function routineFor(focus: string | undefined | null): Exercise[] {
+  return ROUTINES[normalizeFocus(focus)];
+}
 
 export const BEAT_MS = 560;
 export const BEATS_PER_SET = 8;

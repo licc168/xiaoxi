@@ -29,10 +29,7 @@ export const YAW_ASIDE_DEG = 15;
 export const SITTING_LIMIT_MIN = 45;
 export const SITTING_ABSENCE_RESET_MS = 120000;
 
-export const BLINK_CLOSE_THRESHOLD = 0.5;
-export const BLINK_OPEN_THRESHOLD = 0.3;
 export const NUDGE_SEVERITY = 0.2;
-export const BLINK_MIN_FPS = 4;
 
 export const LOOK_AWAY_INTERVAL_MIN = 20;
 export const LOOK_AWAY_BREAK_MS = 20000;
@@ -45,7 +42,6 @@ export const RULES: Record<Issue, IssueRule> = {
   slouch: { enter: 1, exit: 0.5, enterMs: 3000, exitMs: 1500 },
   shrug: { enter: 0.08, exit: 0.04, enterMs: 3000, exitMs: 1500 },
   sideLean: { enter: 1, exit: 0.5, enterMs: 8000, exitMs: 1500 },
-  blink: { enter: 12, exit: 6, enterMs: 0, exitMs: 300 },
   sitting: {
     enter: SITTING_LIMIT_MIN,
     exit: SITTING_LIMIT_MIN,
@@ -91,8 +87,8 @@ export function distanceRule(percent: number): IssueRule {
   };
 }
 
-export const UNSCALED_ISSUES: ReadonlySet<Issue> = new Set(["blink", "sitting", "lookAway", "headTilt", "tooClose"]);
-export const UNSMOOTHED_ISSUES: ReadonlySet<Issue> = new Set(["blink", "sitting", "lookAway"]);
+export const UNSCALED_ISSUES: ReadonlySet<Issue> = new Set(["sitting", "lookAway", "headTilt", "tooClose"]);
+export const UNSMOOTHED_ISSUES: ReadonlySet<Issue> = new Set(["sitting", "lookAway"]);
 
 export interface SensitivityPreset {
   threshold: number;

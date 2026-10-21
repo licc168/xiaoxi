@@ -7,7 +7,6 @@ export type Issue =
   | "slouch"
   | "shrug"
   | "sideLean"
-  | "blink"
   | "sitting"
   | "lookAway";
 
@@ -46,7 +45,6 @@ export interface FrameMetrics {
   yaw: number;
   noseY: number;
   faceHeight: number;
-  eyeClosed: number | null;
   shoulders: ShoulderMetrics | null;
   points: {
     leftIris: Point;

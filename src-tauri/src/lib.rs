@@ -21,6 +21,10 @@ fn default_true() -> bool {
     true
 }
 
+fn default_focus() -> String {
+    "general".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -33,6 +37,9 @@ pub struct Settings {
     pub summary: bool,
     #[serde(default)]
     pub posture: bool,
+    /// Which break routine to play. Unknown values are stored as general.
+    #[serde(default = "default_focus")]
+    pub focus: String,
 }
 
 impl Default for Settings {
@@ -45,6 +52,7 @@ impl Default for Settings {
             strict: false,
             summary: true,
             posture: false,
+            focus: default_focus(),
         }
     }
 }
@@ -92,6 +100,12 @@ struct AppState {
 fn clamp_settings(mut s: Settings) -> Settings {
     s.work_minutes = s.work_minutes.clamp(1, 180);
     s.rest_minutes = s.rest_minutes.clamp(1, 60);
+    if !matches!(
+        s.focus.as_str(),
+        "general" | "pelvis" | "head" | "chest" | "neck" | "wrists" | "eyes" | "side"
+    ) {
+        s.focus = default_focus();
+    }
     s
 }
 

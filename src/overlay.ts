@@ -4,9 +4,10 @@ import { FIGURE_HTML } from "./figure";
 import {
   BEAT_MS,
   BEATS_PER_SET,
-  ROUTINE,
   exerciseDurationMs,
   formatClock,
+  normalizeFocus,
+  routineFor,
   type Exercise,
 } from "./exercises";
 import { playBeat, speak, stopSpeak, unlockAudio } from "./audio";
@@ -26,6 +27,7 @@ const setLabelEl = document.querySelector("#setLabel") as HTMLElement;
 const beatsEl = document.querySelector("#beats") as HTMLElement;
 const actionsEl = document.querySelector("#actions") as HTMLElement;
 const strictNote = document.querySelector("#strictNote") as HTMLElement;
+const focusNote = document.querySelector("#focusNote") as HTMLElement;
 const summaryEl = document.querySelector("#summary") as HTMLElement;
 
 beatsEl.innerHTML = Array.from({ length: BEATS_PER_SET }, (_, i) => `<i>${i + 1}</i>`).join("");
@@ -55,9 +57,10 @@ function showExercise(ex: Exercise, setIndex: number, beatInSet: number) {
   });
 }
 
-function planRoutine(totalMs: number): Exercise[] {
-  const closing = ROUTINE.filter((e) => e.closing);
-  const main = ROUTINE.filter((e) => !e.closing);
+function planRoutine(routine: Exercise[], totalMs: number): Exercise[] {
+  const closing = routine.filter((e) => e.closing);
+  const main = routine.filter((e) => !e.closing);
+  if (main.length === 0) return closing;
   const out: Exercise[] = [];
   let used = 0;
   const reserve = closing.reduce((sum, e) => sum + exerciseDurationMs(e), 0) + 4000;
@@ -124,13 +127,14 @@ async function runRest(snap: TimerSnapshot) {
   settingsVoice = snap.settings.voice;
   settingsBeat = snap.settings.beat;
   settingsStrict = snap.settings.strict;
+  focusNote.hidden = normalizeFocus(snap.settings.focus) === "general";
   restDeadline = Date.now() + snap.remainingSecs * 1000;
   actionsEl.classList.toggle("hidden", settingsStrict);
   strictNote.hidden = !settingsStrict;
   fillSummaries(summaryEl, snap.settings.summary ? snap.todaySummary : null);
   await unlockAudio();
 
-  const list = planRoutine(snap.remainingSecs * 1000);
+  const list = planRoutine(routineFor(snap.settings.focus), snap.remainingSecs * 1000);
   for (const ex of list) {
     if (stopAll || id !== runId) break;
     if (Date.now() + 2500 >= restDeadline) break;
@@ -190,5 +194,6 @@ if (initial.phase === "rest") {
   await runRest(initial);
 } else {
   setMove("idle");
-  showExercise(ROUTINE[0], 0, 0);
+  focusNote.hidden = normalizeFocus(initial.settings.focus) === "general";
+  showExercise(routineFor(initial.settings.focus)[0], 0, 0);
 }

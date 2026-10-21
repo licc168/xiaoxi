@@ -30,7 +30,7 @@ export class Overlay {
     const ears = raw.ears;
     const shoulders = raw.shoulders;
     const issues = verdict?.issues;
-    const eyeColor = issues?.tooClose.active || issues?.headTilt.active || issues?.blink.active ? COLOR_BAD : COLOR_OK;
+    const eyeColor = issues?.tooClose.active || issues?.headTilt.active ? COLOR_BAD : COLOR_OK;
     const headColor = issues?.headDown.active ? COLOR_BAD : COLOR_OK;
     const shoulderColor =
       issues?.slouch.active || issues?.shrug.active || issues?.sideLean.active || issues?.headForward.active

@@ -15,7 +15,19 @@
             <h1>小息</h1>
             <button type="button" class="ghost" id="openSettings">设置</button>
           </div>
-          <p>到点做操，坐姿歪了也会提醒</p>
+          <label class="focus-line">
+            <span>这轮课间操</span>
+            <select id="focusMain" aria-label="这轮课间操活动">
+              <option value="general">通用课间操</option>
+              <option value="pelvis">骨盆前倾</option>
+              <option value="head">头前引</option>
+              <option value="chest">圆肩含胸</option>
+              <option value="neck">颈肩</option>
+              <option value="wrists">手腕</option>
+              <option value="eyes">眼睛</option>
+              <option value="side">身体一侧</option>
+            </select>
+          </label>
         </div>
         <div class="mascot" id="mascot"></div>
       </header>
@@ -123,6 +135,21 @@
             <h2 id="settingsTitle">设置</h2>
             <button type="button" class="ghost" id="closeSettings">关闭</button>
           </div>
+          <h3>课间操</h3>
+          <div class="field">
+            <label for="focus">这轮活动</label>
+            <select id="focus" aria-label="这轮课间操活动">
+              <option value="general">通用课间操</option>
+              <option value="pelvis">骨盆前倾</option>
+              <option value="head">头前引</option>
+              <option value="chest">圆肩含胸</option>
+              <option value="neck">颈肩</option>
+              <option value="wrists">手腕</option>
+              <option value="eyes">眼睛</option>
+              <option value="side">身体一侧</option>
+            </select>
+          </div>
+          <p class="posture-note">自己选一项来活动。这不是医疗、康复或矫正，小息也不判断你有没有这种问题。疼、麻、头晕就停。</p>
           <h3>提醒</h3>
           <label class="toggle">
             语音口令

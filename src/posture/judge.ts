@@ -1,6 +1,4 @@
 import {
-  BLINK_CLOSE_THRESHOLD,
-  BLINK_OPEN_THRESHOLD,
   LOOK_AWAY_BREAK_MS,
   LOOK_AWAY_INTERVAL_MIN,
   NUDGE_SEVERITY,
@@ -29,7 +27,6 @@ const ISSUES: readonly Issue[] = [
   "slouch",
   "shrug",
   "sideLean",
-  "blink",
   "sitting",
   "lookAway",
 ];
@@ -136,30 +133,9 @@ class SeatedTimer {
   }
 }
 
-class BlinkTimer {
-  private closed = false;
-  private lastBlinkAt: number | null = null;
-
-  update(eyeClosed: number | null, now: number): number | null {
-    if (eyeClosed === null) {
-      this.lastBlinkAt = null;
-      this.closed = false;
-      return null;
-    }
-    this.lastBlinkAt ??= now;
-    if (!this.closed && eyeClosed >= BLINK_CLOSE_THRESHOLD) this.closed = true;
-    else if (this.closed && eyeClosed <= BLINK_OPEN_THRESHOLD) {
-      this.closed = false;
-      this.lastBlinkAt = now;
-    }
-    return (now - this.lastBlinkAt) / 1000;
-  }
-}
-
 export class PostureJudge {
   private readonly trackers: Record<Issue, IssueTracker>;
   private readonly seated = new SeatedTimer();
-  private readonly blink = new BlinkTimer();
   private readonly lookAway = new LookAwayTimer();
   private sensitivity: Sensitivity = "normal";
   private muted: ReadonlySet<Issue> = new Set();
@@ -209,7 +185,7 @@ export class PostureJudge {
     for (const issue of ISSUES) {
       const state = issues[issue];
       if (!state.active || state.activeSince === null) continue;
-      if (issue === "blink" || issue === "lookAway") {
+      if (issue === "lookAway") {
         severity = Math.max(severity, NUDGE_SEVERITY);
         continue;
       }
@@ -223,7 +199,6 @@ export class PostureJudge {
   private deviations(metrics: FrameMetrics | null, now: number): Record<Issue, number | null> {
     const sitting = this.seated.update(metrics !== null, now);
     const lookAway = this.lookAway.update(metrics !== null, now);
-    const blink = this.blink.update(metrics?.eyeClosed ?? null, now);
     if (!metrics) {
       return {
         tooClose: null,
@@ -233,7 +208,6 @@ export class PostureJudge {
         slouch: null,
         shrug: null,
         sideLean: null,
-        blink,
         sitting,
         lookAway,
       };
@@ -260,7 +234,6 @@ export class PostureJudge {
       slouch,
       shrug,
       sideLean,
-      blink,
       sitting,
       lookAway,
     };

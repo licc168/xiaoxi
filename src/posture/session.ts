@@ -4,7 +4,6 @@ import { Calibrator, loadBaseline, saveBaseline } from "./calibration";
 import { bumpCameraResolution, listCameras, openCamera } from "./camera";
 import { alarmMessage, buildChips, renderChips } from "./chips";
 import {
-  BLINK_MIN_FPS,
   CALIBRATION_MS,
   RULES,
   TICK_MS,
@@ -56,9 +55,6 @@ export class PostureSession {
   private stream: MediaStream | null = null;
   private timer: number | null = null;
   private lastTimestamp = 0;
-  private frameCount = 0;
-  private fpsWindowStart = 0;
-  private currentFps = 0;
   private overlay: Overlay;
   private alerter = new PostureAlerter();
   private generation = 0;
@@ -156,8 +152,6 @@ export class PostureSession {
         this.judge = this.createJudge(this.baseline);
       }
 
-      this.fpsWindowStart = performance.now();
-      this.frameCount = 0;
       this.timer = window.setInterval(() => this.tick(), TICK_MS);
       this.host.calibrate.disabled = false;
       this.setStatus(
@@ -309,8 +303,6 @@ export class PostureSession {
       return;
     }
     const metrics = computeMetrics(raw, this.host.video.videoWidth, this.host.video.videoHeight);
-    this.trackFps(now);
-    if (metrics && (document.hidden || this.currentFps < BLINK_MIN_FPS)) metrics.eyeClosed = null;
 
     if (this.calibrator) {
       this.calibrator.add(metrics);
@@ -351,15 +343,6 @@ export class PostureSession {
     this.judge = this.createJudge(result);
     this.alerter.reset();
     this.setStatus("ok", result.shoulders ? "校准完成，开始监测" : "校准完成（未看到肩膀，歪坐/前伸暂不可用）");
-  }
-
-  private trackFps(now: number): void {
-    this.frameCount += 1;
-    if (now - this.fpsWindowStart >= 1000) {
-      this.currentFps = (this.frameCount * 1000) / (now - this.fpsWindowStart);
-      this.frameCount = 0;
-      this.fpsWindowStart = now;
-    }
   }
 
   private setStatus(tone: "idle" | "busy" | "ok" | "bad", text: string): void {

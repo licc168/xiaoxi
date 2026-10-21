@@ -8,6 +8,8 @@ export interface Settings {
   strict: boolean;
   summary: boolean;
   posture: boolean;
+  /** Break routine id. See FOCUSES in exercises.ts. */
+  focus: string;
 }
 
 export interface AppRow {

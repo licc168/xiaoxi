@@ -8,7 +8,6 @@ export const ISSUE_LABELS: Record<Issue, string> = {
   slouch: "驼背",
   shrug: "耸肩",
   sideLean: "歪坐",
-  blink: "眨眼",
   sitting: "久坐",
   lookAway: "远眺",
 };
@@ -21,7 +20,6 @@ export const ISSUE_HINTS: Record<Issue, string> = {
   slouch: "坐直，别驼背",
   shrug: "肩膀放松",
   sideLean: "别歪着坐",
-  blink: "眨眨眼睛",
   sitting: "起来活动一下",
   lookAway: "看看远处 20 秒",
 };
@@ -34,7 +32,6 @@ export const VISIBLE_ISSUES: readonly Issue[] = [
   "slouch",
   "shrug",
   "sideLean",
-  "blink",
 ];
 
 const TOAST_ISSUES: readonly Issue[] = [

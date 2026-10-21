@@ -149,6 +149,17 @@ html, body {
   color: #234338;
 }
 
+.copy .focus-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #3d5c4e;
+}
+
+.copy .focus-note[hidden] {
+  display: none;
+}
+
 .meter {
   display: flex;
   flex-direction: column;

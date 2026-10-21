@@ -1,4 +1,4 @@
-import type { Classifications, Landmark, Matrix, NormalizedLandmark } from "@mediapipe/tasks-vision";
+import type { Landmark, Matrix, NormalizedLandmark } from "@mediapipe/tasks-vision";
 import { HEAD_PITCH_SIGN } from "./config";
 import type { RawDetection } from "./landmarkers";
 import type { FrameMetrics, Point, ShoulderMetrics } from "./types";
@@ -67,19 +67,6 @@ function pitchFromMesh(forehead: NormalizedLandmark, chin: NormalizedLandmark, w
   const dz = (chin.z - forehead.z) * width;
   const dy = (chin.y - forehead.y) * height;
   return Math.atan2(dz, dy) * RAD_TO_DEG;
-}
-
-function eyeClosure(blendshapes: Classifications | undefined): number | null {
-  if (!blendshapes) return null;
-  let sum = 0;
-  let count = 0;
-  for (const category of blendshapes.categories) {
-    if (category.categoryName === "eyeBlinkLeft" || category.categoryName === "eyeBlinkRight") {
-      sum += category.score;
-      count += 1;
-    }
-  }
-  return count === 0 ? null : sum / count;
 }
 
 function shoulderMetrics(
@@ -158,7 +145,6 @@ export function computeMetrics(raw: RawDetection, width: number, height: number)
     yaw: yawDeg(noseTip, leftIris, rightIris),
     noseY: nosePx.y,
     faceHeight: dist(foreheadPx, chinPx),
-    eyeClosed: eyeClosure(raw.face.faceBlendshapes[0]),
     shoulders: shoulders?.metrics ?? null,
     points: {
       leftIris: leftIrisPx,

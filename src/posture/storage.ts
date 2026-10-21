@@ -51,7 +51,6 @@ const ALL_ISSUES: readonly Issue[] = [
   "slouch",
   "shrug",
   "sideLean",
-  "blink",
   "sitting",
   "lookAway",
 ];

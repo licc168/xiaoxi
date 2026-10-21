@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { FIGURE_HTML } from "./figure";
-import { formatClock } from "./exercises";
+import { formatClock, normalizeFocus } from "./exercises";
 import { playBell, speak, unlockAudio } from "./audio";
 import { fillSummaries } from "./summary";
 import { PostureSession } from "./posture/session";
@@ -31,6 +31,8 @@ const appEl = document.querySelector(".app") as HTMLElement;
 const postureCam = document.querySelector("#postureCam") as HTMLElement;
 const posturePreviewMask = document.querySelector("#posturePreviewMask") as HTMLElement;
 const settingsMask = document.querySelector("#settingsMask") as HTMLElement;
+const focusInput = document.querySelector("#focus") as HTMLSelectElement;
+const focusMain = document.querySelector("#focusMain") as HTMLSelectElement;
 
 const posture = new PostureSession({
   app: appEl,
@@ -59,6 +61,7 @@ function settingsFromForm(): Settings {
     strict: strictInput.checked,
     summary: summaryInput.checked,
     posture: postureInput.checked,
+    focus: normalizeFocus(focusInput.value),
   };
 }
 
@@ -74,6 +77,9 @@ function applyForm(s: Settings) {
   strictInput.checked = s.strict;
   summaryInput.checked = s.summary;
   postureInput.checked = s.posture;
+  const focus = normalizeFocus(s.focus);
+  focusInput.value = focus;
+  focusMain.value = focus;
   document.querySelectorAll("#presets button").forEach((btn) => {
     const b = btn as HTMLButtonElement;
     b.classList.toggle(
@@ -191,6 +197,16 @@ document.querySelectorAll(".stepper button").forEach((btn) => {
 [voiceInput, beatInput, strictInput, summaryInput].forEach((input) => {
   input.addEventListener("change", () => void persist());
 });
+
+function onFocusChange(event: Event) {
+  const focus = normalizeFocus((event.target as HTMLSelectElement).value);
+  focusInput.value = focus;
+  focusMain.value = focus;
+  void persist();
+}
+
+focusInput.addEventListener("change", onFocusChange);
+focusMain.addEventListener("change", onFocusChange);
 
 postureInput.addEventListener("change", () => {
   postureStartFailed = false;
