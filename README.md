@@ -14,6 +14,20 @@
 - 关闭主窗口会进入托盘，计时继续
 - 可选坐姿监控：本机摄像头检测低头、驼背、离屏太近、歪头等，画面不上传。检测算法参考 [Upright](https://github.com/LinklyAI/upright)
 
+## 界面
+
+主窗口放倒计时、这轮课间操、坐姿监控，以及工作间隔和休息时长。快捷方案在下面一排。
+
+![主窗口：计时、坐姿监控和工作间隔](docs/screenshots/main.png)
+
+到点后全屏跟做课间操。画面上有倒计时、当前动作和组数，可以跳过这个动作，或提前结束休息。
+
+![课间休息：全屏跟做动作](docs/screenshots/break.png)
+
+不常改的项在设置里：这轮活动、语音口令、节拍提示音、严格模式、工作总结，以及坐姿灵敏度、距离、歪头范围和摄像头。
+
+![设置：提醒和坐姿参数](docs/screenshots/settings.png)
+
 ## 开发
 
 需要：Node.js、Rust。Windows 上还要 Visual Studio C++ Build Tools；macOS 上还要 Xcode Command Line Tools。
