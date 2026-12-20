@@ -225,11 +225,14 @@ await listen<TimerSnapshot>("rest-begin", async (event) => {
 });
 
 await listen<TimerSnapshot>("rest-end", () => {
+  // Cancel a pending runRest startup as well as the current exercise.
+  ++runId;
   stopAll = true;
   skipMove = true;
   stopSpeak();
   setMove("idle");
   window.clearTimeout(beatTimer);
+  syncClock(0);
   updateSummary(null);
 });
 

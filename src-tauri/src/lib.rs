@@ -203,22 +203,29 @@ fn emit_tick(app: &AppHandle, snap: &TimerSnapshot) {
     let _ = app.emit("timer-tick", snap);
 }
 
-fn show_overlay(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("overlay") {
-        let _ = w.set_always_on_top(true);
-        let _ = w.set_fullscreen(true);
-        let _ = w.unminimize();
-        let _ = w.show();
-        let _ = w.set_focus();
-    }
-}
-
-fn hide_overlay(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("overlay") {
-        let _ = w.hide();
-        let _ = w.set_fullscreen(false);
-        let _ = w.set_always_on_top(false);
-    }
+fn sync_overlay(app: &AppHandle) {
+    // Read the current phase when the UI thread runs, even if a reset or skip
+    // overtook a transition queued by the timer thread.
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let Some(w) = handle.get_webview_window("overlay") else {
+            return;
+        };
+        let resting = handle.state::<AppState>().inner.lock().unwrap().phase == Phase::Rest;
+        if resting {
+            let _ = w.set_always_on_top(true);
+            // Native macOS fullscreen exits asynchronously and can bring an
+            // already hidden window back at its original 800 x 600 size.
+            let _ = w.set_simple_fullscreen(true);
+            let _ = w.unminimize();
+            let _ = w.show();
+            let _ = w.set_focus();
+        } else {
+            let _ = w.set_simple_fullscreen(false);
+            let _ = w.set_always_on_top(false);
+            let _ = w.hide();
+        }
+    });
 }
 
 fn begin_work_locked(inner: &mut Inner) {
@@ -258,8 +265,7 @@ fn stop_ticker(app: &AppHandle) {
 fn step(app: &AppHandle) {
     let state = app.state::<AppState>();
     let mut events: Vec<(&'static str, TimerSnapshot)> = Vec::new();
-    let mut show_rest = false;
-    let mut hide_rest = false;
+    let mut phase_changed = false;
     let mut sample_work = false;
 
     {
@@ -278,13 +284,13 @@ fn step(app: &AppHandle) {
                     capture_work_summary(app, &mut inner);
                     let secs = u64::from(inner.settings.rest_minutes) * 60;
                     begin_rest_locked(&mut inner, secs);
-                    show_rest = true;
+                    phase_changed = true;
                     let snap = snapshot_of(&inner);
                     events.push(("rest-begin", snap));
                 }
                 Phase::Rest => {
                     begin_fresh_work(app, &mut inner);
-                    hide_rest = true;
+                    phase_changed = true;
                     let snap = snapshot_of(&inner);
                     events.push(("rest-end", snap.clone()));
                     events.push(("work-begin", snap));
@@ -300,11 +306,8 @@ fn step(app: &AppHandle) {
     if sample_work {
         state.activity.sample();
     }
-    if show_rest {
-        show_overlay(app);
-    }
-    if hide_rest {
-        hide_overlay(app);
+    if phase_changed {
+        sync_overlay(app);
     }
     for (name, snap) in events {
         let _ = app.emit(name, snap);
@@ -367,7 +370,6 @@ fn pause(app: AppHandle, state: State<AppState>) -> TimerSnapshot {
 #[tauri::command]
 fn reset(app: AppHandle, state: State<AppState>) -> TimerSnapshot {
     stop_ticker(&app);
-    hide_overlay(&app);
     let snap = {
         let mut inner = state.inner.lock().unwrap();
         if inner.phase == Phase::Work {
@@ -381,6 +383,7 @@ fn reset(app: AppHandle, state: State<AppState>) -> TimerSnapshot {
         inner.remaining_secs = inner.total_secs;
         snapshot_of(&inner)
     };
+    sync_overlay(&app);
     let _ = app.emit("rest-end", &snap);
     emit_tick(&app, &snap);
     snap
@@ -401,7 +404,7 @@ fn rest_now(app: AppHandle, state: State<AppState>, secs: Option<u64>) -> TimerS
         snapshot_of(&inner)
     };
     start_ticker(&app);
-    show_overlay(&app);
+    sync_overlay(&app);
     let _ = app.emit("rest-begin", &snap);
     emit_tick(&app, &snap);
     snap
@@ -409,19 +412,20 @@ fn rest_now(app: AppHandle, state: State<AppState>, secs: Option<u64>) -> TimerS
 
 #[tauri::command]
 fn skip_rest(app: AppHandle, state: State<AppState>) -> TimerSnapshot {
-    let (allowed, snap) = {
+    let (ended, snap) = {
         let mut inner = state.inner.lock().unwrap();
-        if inner.phase != Phase::Rest {
-            return snapshot_of(&inner);
+        let resting = inner.phase == Phase::Rest;
+        if resting {
+            if inner.settings.strict {
+                return snapshot_of(&inner);
+            }
+            begin_fresh_work(&app, &mut inner);
         }
-        if inner.settings.strict {
-            return snapshot_of(&inner);
-        }
-        begin_fresh_work(&app, &mut inner);
-        (true, snapshot_of(&inner))
+        (resting, snapshot_of(&inner))
     };
-    if allowed {
-        hide_overlay(&app);
+    // A late second click should still dismiss the window without restarting work.
+    sync_overlay(&app);
+    if ended {
         start_ticker(&app);
         let _ = app.emit("rest-end", &snap);
         let _ = app.emit("work-begin", &snap);
@@ -445,7 +449,7 @@ fn rest_now_from_tray(app: &AppHandle) {
         snapshot_of(&inner)
     };
     start_ticker(app);
-    show_overlay(app);
+    sync_overlay(app);
     let _ = app.emit("rest-begin", &snap);
     emit_tick(app, &snap);
 }
@@ -549,6 +553,13 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            // The macOS Window menu can reopen a hidden, preloaded overlay.
+            if window.label() == "overlay" && matches!(event, tauri::WindowEvent::Focused(true)) {
+                let phase = window.state::<AppState>().inner.lock().unwrap().phase;
+                if phase != Phase::Rest {
+                    let _ = window.hide();
+                }
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == "main" {
                     api.prevent_close();
