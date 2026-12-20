@@ -9,6 +9,8 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig(() => ({
   clearScreen: false,
+  // Exclude cached assets from earlier versions.
+  publicDir: false,
   server: {
     port: 1420,
     strictPort: true,
@@ -29,7 +31,6 @@ export default defineConfig(() => ({
       input: {
         main: resolve(root, "index.html"),
         overlay: resolve(root, "overlay.html"),
-        toast: resolve(root, "toast.html"),
       },
     },
   },

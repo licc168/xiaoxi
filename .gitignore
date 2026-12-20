@@ -20,7 +20,7 @@ src-tauri/gen/schemas
 # Local installers
 *.exe
 
-# MediaPipe runtime (copied/downloaded by npm scripts)
+# Generated assets from earlier builds
 public/wasm/
 public/models/
 

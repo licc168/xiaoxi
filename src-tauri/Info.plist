@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>NSCameraUsageDescription</key>
-  <string>坐姿监控需要使用摄像头。画面仅在本机处理，不会上传。</string>
-</dict>
-</plist>

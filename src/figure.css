@@ -224,8 +224,8 @@
   z-index: 4;
   transform-origin: 50% 10px;
 }
-.puppet .arm.left { left: 50%; margin-left: -62px; transform: rotate(8deg); }
-.puppet .arm.right { left: 50%; margin-left: 44px; transform: rotate(-8deg); }
+.puppet .arm.left { left: 50%; margin-left: -46px; transform: rotate(8deg); }
+.puppet .arm.right { left: 50%; margin-left: 28px; transform: rotate(-8deg); }
 
 .puppet .upper {
   width: 18px;
@@ -558,19 +558,19 @@
 
 @keyframes breathe-arm-l {
   0%, 100% { transform: rotate(8deg); animation-timing-function: var(--hold); }
-  18% { transform: rotate(-88deg); animation-timing-function: var(--hold); }
-  38%, 56% { transform: rotate(-158deg); animation-timing-function: linear; }
-  74% { transform: rotate(-88deg); animation-timing-function: var(--hold); }
+  18% { transform: rotate(88deg); animation-timing-function: var(--hold); }
+  38%, 56% { transform: rotate(148deg); animation-timing-function: linear; }
+  74% { transform: rotate(88deg); animation-timing-function: var(--hold); }
 }
 @keyframes breathe-arm-r {
   0%, 100% { transform: rotate(-8deg); animation-timing-function: var(--hold); }
-  18% { transform: rotate(88deg); animation-timing-function: var(--hold); }
-  38%, 56% { transform: rotate(158deg); animation-timing-function: linear; }
-  74% { transform: rotate(88deg); animation-timing-function: var(--hold); }
+  18% { transform: rotate(-88deg); animation-timing-function: var(--hold); }
+  38%, 56% { transform: rotate(-148deg); animation-timing-function: linear; }
+  74% { transform: rotate(-88deg); animation-timing-function: var(--hold); }
 }
 @keyframes breathe-lift {
   0%, 16%, 78%, 100% { transform: translateY(0); }
-  38%, 56% { transform: translateY(-10px); }
+  38%, 56% { transform: translateY(-4px); }
 }
 @keyframes breathe-chest {
   0%, 16%, 78%, 100% { transform: scaleY(1); }
@@ -890,4 +890,110 @@
 @keyframes chin-tuck {
   0%, 10%, 50%, 60%, 100% { transform: translateY(0); }
   18%, 42%, 68%, 92% { transform: translateY(8px); }
+}
+
+/* Keep the floor at the toes for the leg exercises. */
+.puppet:is([data-move="ankle-pump"], [data-move="heel-raise"], [data-move="walk"]) .shadow {
+  bottom: 52px;
+  width: 180px;
+}
+.puppet:is([data-move="ankle-pump"], [data-move="heel-raise"], [data-move="walk"]) .shoe {
+  width: 40px;
+  left: -2px;
+  transform-origin: 12px 4px;
+  box-shadow: inset 0 -3px #fff8e8;
+}
+.puppet:is([data-move="ankle-pump"], [data-move="heel-raise"], [data-move="walk"]) .leg.left {
+  --pants: #294b62;
+  --shoe: #23201f;
+}
+
+/* Seated, knees bent, feet clear of the floor. */
+.puppet[data-move="ankle-pump"]::before,
+.puppet[data-move="heel-raise"]::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 231px;
+  width: 94px;
+  height: 37px;
+  border-top: 12px solid #a57648;
+  border-radius: 5px;
+  background: linear-gradient(to right, transparent 8%, #866044 8% 16%, transparent 16% 84%, #866044 84% 92%, transparent 92%);
+}
+.puppet[data-move="ankle-pump"] .stage-body { transform: translate(-40px, 42px); }
+.puppet[data-move="ankle-pump"] .leg { transform: rotate(-90deg); }
+.puppet[data-move="ankle-pump"] .calf { transform: rotate(65deg); }
+.puppet[data-move="ankle-pump"] .shoe { animation: ankle-pump var(--phrase) ease-in-out infinite; }
+.puppet[data-move="ankle-pump"] .arm.right { transform: rotate(12deg); }
+.puppet[data-move="ankle-pump"] .arm.right .forearm { transform: rotate(-68deg); }
+@keyframes ankle-pump {
+  0%, 100% { transform: rotate(25deg); }
+  20%, 32% { transform: rotate(-4deg); }
+  68%, 80% { transform: rotate(45deg); }
+}
+
+/* Rise around the balls of the feet, with one hand on the tabletop. */
+.puppet[data-move="heel-raise"]::before {
+  left: 168px;
+  top: 163px;
+  width: 68px;
+  height: 105px;
+}
+.puppet[data-move="heel-raise"] .arm.right { transform: rotate(-12deg); }
+.puppet[data-move="heel-raise"] .arm.right .forearm {
+  animation: table-support var(--phrase) ease-in-out infinite;
+}
+.puppet[data-move="heel-raise"] .stage-body { animation: heel-lift var(--phrase) ease-in-out infinite; }
+.puppet[data-move="heel-raise"] .shoe { animation: toe-pivot var(--phrase) ease-in-out infinite; }
+@keyframes heel-lift {
+  0%, 90%, 100% { transform: translate(0, 0); }
+  36%, 56% { transform: translate(7px, -10px); }
+}
+@keyframes toe-pivot {
+  0%, 90%, 100% { transform: rotate(0); }
+  36%, 56% { transform: rotate(26deg); }
+}
+@keyframes table-support {
+  0%, 90%, 100% { transform: rotate(-57deg); }
+  36%, 56% { transform: rotate(-42deg); }
+}
+
+.puppet[data-move="walk"] .stage-body { animation: walk-bob 0.64s ease-in-out infinite; }
+.puppet[data-move="walk"] .face { transform: translateX(7px); }
+.puppet[data-move="walk"] .leg.left { margin-left: -18px; }
+.puppet[data-move="walk"] .leg.right { margin-left: -4px; }
+.puppet[data-move="walk"] .arm { animation: walk-arm 1.28s ease-in-out infinite; }
+.puppet[data-move="walk"] .arm .forearm { transform: rotate(-24deg); }
+.puppet[data-move="walk"] .leg { animation: walk-leg 1.28s linear infinite; }
+.puppet[data-move="walk"] .calf { animation: walk-knee 1.28s ease-in-out infinite; }
+.puppet[data-move="walk"] .shoe { animation: walk-foot 1.28s linear infinite; }
+.puppet[data-move="walk"] .arm.right,
+.puppet[data-move="walk"] .leg.right,
+.puppet[data-move="walk"] .leg.right :is(.calf, .shoe) { animation-delay: -0.64s; }
+@keyframes walk-bob {
+  0%, 100% { transform: translateY(5px); }
+  50% { transform: translateY(0); }
+}
+@keyframes walk-leg {
+  0%, 100% { transform: rotate(-20deg); }
+  25% { transform: rotate(-3deg); }
+  50% { transform: rotate(14deg); }
+  75% { transform: rotate(-26deg); }
+}
+@keyframes walk-knee {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(6deg); }
+  50% { transform: rotate(15deg); }
+  72% { transform: rotate(53deg); }
+}
+@keyframes walk-foot {
+  0%, 100% { transform: rotate(15deg); }
+  25% { transform: rotate(-3deg); }
+  50% { transform: rotate(-22deg); }
+  75% { transform: rotate(-6deg); }
+}
+@keyframes walk-arm {
+  0%, 100% { transform: rotate(24deg); }
+  50% { transform: rotate(-12deg); }
 }

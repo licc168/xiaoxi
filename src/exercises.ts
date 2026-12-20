@@ -16,6 +16,9 @@ export type MoveId =
   | "pelvis"
   | "hip"
   | "glute"
+  | "ankle-pump"
+  | "heel-raise"
+  | "walk"
   | "chin";
 
 export interface Exercise {
@@ -166,6 +169,7 @@ export const ROUTINE: Exercise[] = [
 
 export type FocusId =
   | "general"
+  | "legs"
   | "pelvis"
   | "head"
   | "chest"
@@ -176,6 +180,7 @@ export type FocusId =
 
 export const FOCUSES: { id: FocusId; label: string }[] = [
   { id: "general", label: "通用课间操" },
+  { id: "legs", label: "小腿保健" },
   { id: "pelvis", label: "骨盆前倾" },
   { id: "head", label: "头前引" },
   { id: "chest", label: "圆肩含胸" },
@@ -188,6 +193,9 @@ export const FOCUSES: { id: FocusId; label: string }[] = [
 /** Shown with a chosen focus. Not a waiver: injury disclaimers do not hold. */
 export const FOCUS_NOTE =
   "这是可选的工间活动，不是医疗或姿势矫正。疼、麻、头晕就停。";
+
+export const LEG_NOTE =
+  "不舒服就停。单腿突然肿胀或疼痛，请尽快就医。若伴胸痛或呼吸困难，立即呼叫急救。";
 
 const FOCUS_IDS = new Set<string>(FOCUSES.map((item) => item.id));
 
@@ -260,8 +268,42 @@ const chin: Exercise = {
   sets: 4,
 };
 
+const LEGS: Exercise[] = [
+  {
+    id: "ankle-pump",
+    name: "坐姿踝泵",
+    section: "小腿保健 · 1 / 3",
+    instruction: "坐稳，双脚稍向前伸。脚尖慢慢勾向自己，再向前伸展，幅度以舒服为准。",
+    speakStart: "坐稳，脚尖慢慢勾起，再向前伸。",
+    cues: ["", "勾脚，向前伸", "放松，慢慢来", "勾脚，再伸展", "保持呼吸", "再来一次"],
+    move: "ankle-pump",
+    sets: 6,
+  },
+  {
+    id: "heel-raise",
+    name: "扶稳提踵",
+    section: "小腿保健 · 2 / 3",
+    instruction: "起身扶稳桌沿，前脚掌着地。慢慢抬起双脚跟，再轻轻落下。也可以坐着做。",
+    speakStart: "起身扶稳桌沿，也可以坐着做。",
+    cues: ["", "抬起脚跟，慢慢落下", "轻轻踮脚，再放下", "自然呼吸", "慢慢抬起，再落下", "最后一次"],
+    move: "heel-raise",
+    sets: 6,
+  },
+  {
+    id: "walk",
+    name: "离座走走",
+    section: "小腿保健 · 3 / 3",
+    instruction: "离开屏幕，按舒服的步子走一走。累了就坐下休息，可以把双腿稍稍垫高。",
+    speakStart: "离开屏幕，轻松走走。累了就坐下休息。",
+    cues: [],
+    move: "walk",
+    sets: 1,
+  },
+];
+
 const ROUTINES: Record<FocusId, Exercise[]> = {
   general: ROUTINE,
+  legs: LEGS,
   pelvis: PELVIS,
   head: [
     chin,
@@ -298,6 +340,19 @@ const ROUTINES: Record<FocusId, Exercise[]> = {
 
 export function routineFor(focus: string | undefined | null): Exercise[] {
   return ROUTINES[normalizeFocus(focus)];
+}
+
+// Keep the sequence even in a 45-second preview. Leave the rest for walking
+// at the user's own pace instead of cycling through seated and standing moves.
+export function legBreakFor(totalMs: number): Exercise[] {
+  const sets = Math.floor(totalMs / (3 * phraseMs()));
+  const [pump, raise, walk] = LEGS;
+  if (sets < 1) return [walk];
+  return [
+    { ...pump, sets: Math.min(sets, pump.sets) },
+    { ...raise, sets: Math.min(sets, raise.sets) },
+    walk,
+  ];
 }
 
 export const BEAT_MS = 560;

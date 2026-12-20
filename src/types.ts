@@ -7,7 +7,6 @@ export interface Settings {
   beat: boolean;
   strict: boolean;
   summary: boolean;
-  posture: boolean;
   /** Break routine id. See FOCUSES in exercises.ts. */
   focus: string;
 }

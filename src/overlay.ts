@@ -4,16 +4,23 @@ import { FIGURE_HTML } from "./figure";
 import {
   BEAT_MS,
   BEATS_PER_SET,
+  FOCUS_NOTE,
+  LEG_NOTE,
   exerciseDurationMs,
   formatClock,
+  legBreakFor,
   normalizeFocus,
   routineFor,
   type Exercise,
 } from "./exercises";
 import { playBeat, speak, stopSpeak, unlockAudio } from "./audio";
-import { fillSummaries } from "./summary";
+import { renderIcons } from "./icons";
+import { mountSummary } from "./summary";
+import { mountCareReminders } from "./legCare";
+import "./legCare.css";
 import type { TimerSnapshot } from "./types";
 
+renderIcons();
 const figureHost = document.querySelector("#figure") as HTMLElement;
 figureHost.innerHTML = FIGURE_HTML;
 const puppet = figureHost.querySelector(".puppet") as HTMLElement;
@@ -26,11 +33,16 @@ const instructionEl = document.querySelector("#instruction") as HTMLElement;
 const setLabelEl = document.querySelector("#setLabel") as HTMLElement;
 const beatsEl = document.querySelector("#beats") as HTMLElement;
 const actionsEl = document.querySelector("#actions") as HTMLElement;
+const skipButton = document.querySelector("#skipMove") as HTMLButtonElement;
+const stopButton = document.querySelector("#stopPractice") as HTMLButtonElement;
+const endButton = document.querySelector("#endRest") as HTMLButtonElement;
 const strictNote = document.querySelector("#strictNote") as HTMLElement;
 const focusNote = document.querySelector("#focusNote") as HTMLElement;
-const summaryEl = document.querySelector("#summary") as HTMLElement;
+const updateSummary = mountSummary(document.querySelector("#summary") as HTMLElement);
+const todayDialog = document.querySelector("#todayDialog") as HTMLDialogElement;
+const refreshCare = mountCareReminders();
 
-beatsEl.innerHTML = Array.from({ length: BEATS_PER_SET }, (_, i) => `<i>${i + 1}</i>`).join("");
+beatsEl.innerHTML = Array.from({ length: BEATS_PER_SET }, () => "<i></i>").join("");
 const beatDots = [...beatsEl.querySelectorAll("i")];
 
 let runId = 0;
@@ -44,6 +56,18 @@ let settingsStrict = false;
 
 function setMove(move: string) {
   puppet.setAttribute("data-move", move);
+}
+
+function showFreeTime(walk?: Exercise) {
+  setMove(walk?.move ?? "idle");
+  sectionEl.textContent = walk?.section ?? "小腿保健";
+  nameEl.textContent = walk?.name ?? "放松休息";
+  instructionEl.textContent = walk?.instruction ?? "坐在舒服的位置，放松双腿。";
+  beatsEl.hidden = true;
+  setLabelEl.textContent = "休息结束时会响铃";
+  skipButton.hidden = true;
+  stopButton.hidden = !walk;
+  if (walk && settingsVoice) speak(walk.speakStart);
 }
 
 function showExercise(ex: Exercise, setIndex: number, beatInSet: number) {
@@ -127,17 +151,31 @@ async function runRest(snap: TimerSnapshot) {
   settingsVoice = snap.settings.voice;
   settingsBeat = snap.settings.beat;
   settingsStrict = snap.settings.strict;
-  focusNote.hidden = normalizeFocus(snap.settings.focus) === "general";
+  const focus = normalizeFocus(snap.settings.focus);
+  const legs = focus === "legs";
+  focusNote.hidden = focus === "general";
+  focusNote.textContent = legs ? LEG_NOTE : FOCUS_NOTE;
+  refreshCare();
   restDeadline = Date.now() + snap.remainingSecs * 1000;
-  actionsEl.classList.toggle("hidden", settingsStrict);
+  beatsEl.hidden = false;
+  actionsEl.classList.toggle("hidden", settingsStrict && !legs);
+  skipButton.hidden = settingsStrict;
+  endButton.hidden = settingsStrict;
+  stopButton.hidden = !legs;
   strictNote.hidden = !settingsStrict;
-  fillSummaries(summaryEl, snap.settings.summary ? snap.todaySummary : null);
-  await unlockAudio();
+  strictNote.textContent = legs ? "严格模式下可以停止跟练，休息倒计时会继续。" : "严格模式：跟完这一节课间操再回去工作";
+  updateSummary(snap.settings.summary ? snap.todaySummary : null);
+  void unlockAudio();
 
-  const list = planRoutine(routineFor(snap.settings.focus), snap.remainingSecs * 1000);
+  const totalMs = snap.remainingSecs * 1000;
+  const list = legs ? legBreakFor(totalMs) : planRoutine(routineFor(focus), totalMs);
   for (const ex of list) {
     if (stopAll || id !== runId) break;
     if (Date.now() + 2500 >= restDeadline) break;
+    if (ex.move === "walk") {
+      showFreeTime(ex);
+      return;
+    }
     await runExercise(ex);
   }
   if (!stopAll && id === runId) setMove("idle");
@@ -147,11 +185,18 @@ function syncClock(remaining: number) {
   remainEl.textContent = formatClock(remaining);
 }
 
-document.querySelector("#skipMove")?.addEventListener("click", () => {
+skipButton.addEventListener("click", () => {
+  stopSpeak();
   skipMove = true;
 });
 
-document.querySelector("#endRest")?.addEventListener("click", async () => {
+stopButton.addEventListener("click", () => {
+  stopAll = true;
+  stopSpeak();
+  showFreeTime();
+});
+
+endButton.addEventListener("click", async () => {
   if (settingsStrict) return;
   stopAll = true;
   skipMove = true;
@@ -160,7 +205,7 @@ document.querySelector("#endRest")?.addEventListener("click", async () => {
 });
 
 window.addEventListener("keydown", async (e) => {
-  if (e.code === "Escape" && !settingsStrict) {
+  if (e.code === "Escape" && !todayDialog.open && !settingsStrict) {
     stopAll = true;
     skipMove = true;
     stopSpeak();
@@ -185,7 +230,7 @@ await listen<TimerSnapshot>("rest-end", () => {
   stopSpeak();
   setMove("idle");
   window.clearTimeout(beatTimer);
-  fillSummaries(summaryEl, null);
+  updateSummary(null);
 });
 
 const initial = await invoke<TimerSnapshot>("get_state");

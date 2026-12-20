@@ -29,7 +29,7 @@ export function summaryKeys(s: WorkSummary, scope: SummaryScope = "round"): stri
         ? "今天还没怎么打字"
         : "这一轮几乎没怎么打字";
   if (s.idleSecs >= 60) {
-    return `${keys}，发呆 ${formatDuration(s.idleSecs)}`;
+    return `${keys}，空闲 ${formatDuration(s.idleSecs)}`;
   }
   return keys;
 }
@@ -156,4 +156,29 @@ function escapeHtml(text: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+export function setupDialog(dialog: HTMLDialogElement) {
+  dialog.querySelector("[data-close]")?.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+}
+
+export function mountSummary(root: HTMLElement) {
+  const button = document.querySelector("#openSummary") as HTMLButtonElement;
+  const title = button.querySelector("span")!;
+  const dialog = document.querySelector("#todayDialog") as HTMLDialogElement;
+  setupDialog(dialog);
+  button.title = "查看今日统计";
+  button.addEventListener("click", () => dialog.showModal());
+  return (summary: WorkSummary | null) => {
+    fillSummaries(root, summary);
+    button.hidden = root.hidden;
+    if (summary) title.textContent = summaryTitle(summary, "today");
+    if (root.hidden && dialog.open) dialog.close();
+  };
 }

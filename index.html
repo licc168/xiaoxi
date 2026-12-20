@@ -4,207 +4,145 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>小息</title>
+    <link rel="stylesheet" href="/src/base.css" />
     <link rel="stylesheet" href="/src/styles.css" />
-    <link rel="stylesheet" href="/src/figure.css" />
   </head>
   <body>
-    <div class="app">
-      <header class="hero">
-        <div class="brand">
-          <div class="brand-top">
-            <h1>小息</h1>
-            <button type="button" class="ghost" id="openSettings">设置</button>
-          </div>
-          <label class="focus-line">
-            <span>这轮课间操</span>
-            <select id="focusMain" aria-label="这轮课间操活动">
-              <option value="general">通用课间操</option>
-              <option value="pelvis">骨盆前倾</option>
-              <option value="head">头前引</option>
-              <option value="chest">圆肩含胸</option>
-              <option value="neck">颈肩</option>
-              <option value="wrists">手腕</option>
-              <option value="eyes">眼睛</option>
-              <option value="side">身体一侧</option>
-            </select>
-          </label>
-        </div>
-        <div class="mascot" id="mascot"></div>
-      </header>
-
-      <div class="ring-wrap">
+    <main class="app">
+      <section class="scene">
+        <header class="toolbar">
+          <h1 class="brand"><img src="/src/assets/mark.svg" alt="" />小息</h1>
+          <button type="button" id="openSummary" aria-haspopup="dialog" hidden>
+            <i data-icon="chart"></i><span></span>
+          </button>
+          <button type="button" id="openSettings" aria-haspopup="dialog">
+            <i data-icon="settings"></i>设置
+          </button>
+        </header>
         <div class="ring" id="ring">
           <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle class="track" cx="60" cy="60" r="54"></circle>
             <circle class="prog" id="prog" cx="60" cy="60" r="54"></circle>
           </svg>
-          <div class="ring-inner">
-            <div class="time" id="time">45:00</div>
-            <div class="phase" id="phase">准备开始</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="actions">
-        <button type="button" class="primary" id="toggle">开始专注</button>
-        <button type="button" id="restNow">马上课间操</button>
-        <button type="button" class="ghost" id="preview">试做 45 秒</button>
-      </div>
-
-      <section class="panel">
-        <label class="toggle" title="用摄像头在本机检测坐姿，画面不上传">
-          坐姿监控
-          <input id="posture" type="checkbox" />
-        </label>
-        <div class="posture-panel" id="posturePanel" hidden>
-          <div class="posture-row">
-            <div class="posture-cam-slot">
-              <div
-                class="posture-cam"
-                id="postureCam"
-                role="button"
-                tabindex="0"
-                aria-label="摄像头预览"
-                aria-expanded="false"
-                title="点击放大"
-              >
-                <div class="posture-cam-stage">
-                  <video id="postureVideo" playsinline muted autoplay></video>
-                  <canvas id="postureCanvas"></canvas>
-                </div>
-              </div>
-            </div>
-            <div class="posture-meta">
-              <p class="posture-status" id="postureStatus" data-tone="idle">未开启</p>
-              <div class="posture-actions">
-                <button type="button" id="postureCalibrate">校准 3 秒</button>
-              </div>
-            </div>
-          </div>
-          <div class="posture-chips" id="postureChips" aria-label="坐姿检测项"></div>
-          <p class="posture-note">画面只在本机处理。把手机放屏幕旁，镜头正对人脸、不要从背后拍。点色块可关某一项。</p>
+          <div class="phase" id="phase" role="status">准备开始</div>
+          <div class="time" id="time" role="timer">45:00</div>
+          <div class="up-next"><i data-icon="cup"></i><span id="upNext"></span></div>
         </div>
       </section>
 
-      <section class="panel last-summary" id="lastSummary" hidden>
-        <div class="sum-block" data-sum-today hidden>
-          <p class="sum-kicker">今天累计</p>
+      <section class="controls" aria-label="计时与活动">
+        <div class="actions">
+          <button type="button" id="reset" title="重置计时" aria-label="重置计时"><i data-icon="reset"></i></button>
+          <button type="button" class="primary" id="toggle">
+            <i data-icon="play"></i><i data-icon="pause"></i><span>开始专注</span>
+          </button>
+          <button type="button" id="restNow" title="马上做课间操"><i data-icon="cup"></i>立即休息</button>
+        </div>
+        <aside class="care-notice" hidden></aside>
+        <section class="routine">
+          <div class="activity">
+            <i class="activity-icon" data-icon="stretch"></i>
+            <label for="focusMain">休息活动</label>
+            <div class="picker">
+              <select id="focusMain" aria-label="休息活动"></select>
+              <i data-icon="down"></i>
+            </div>
+            <button type="button" id="preview"><i data-icon="play"></i>试做 45 秒</button>
+          </div>
+          <div id="legPlan" hidden>
+            <ol aria-label="小腿保健步骤"></ol>
+            <button type="button" id="openCare" aria-haspopup="dialog" title="弹力袜与复查提醒"><i data-icon="bell"></i>保健提醒</button>
+          </div>
+        </section>
+
+        <div class="durations">
+          <div>
+            <label for="workMinutes">专注时长</label>
+            <div class="stepper">
+              <button type="button" data-field="workMinutes" data-delta="-5" aria-label="减少 5 分钟专注时间"><i data-icon="minus"></i></button>
+              <input id="workMinutes" type="number" min="1" max="180" value="45" />
+              <span>分钟</span>
+              <button type="button" data-field="workMinutes" data-delta="5" aria-label="增加 5 分钟专注时间"><i data-icon="plus"></i></button>
+            </div>
+          </div>
+          <div>
+            <label for="restMinutes">休息时长</label>
+            <div class="stepper">
+              <button type="button" data-field="restMinutes" data-delta="-1" aria-label="减少 1 分钟休息时间"><i data-icon="minus"></i></button>
+              <input id="restMinutes" type="number" min="1" max="60" value="10" />
+              <span>分钟</span>
+              <button type="button" data-field="restMinutes" data-delta="1" aria-label="增加 1 分钟休息时间"><i data-icon="plus"></i></button>
+            </div>
+          </div>
+        </div>
+        <section>
+          <div class="presets-title"><h2>快捷方案</h2><span>专注 / 休息（分钟）</span></div>
+          <div class="presets" id="presets">
+            <button type="button" data-work="45" data-rest="10"><i data-icon="book"></i>课间<span>45 / 10</span></button>
+            <button type="button" data-work="25" data-rest="5"><i data-icon="tomato"></i>番茄<span>25 / 5</span></button>
+            <button type="button" data-work="50" data-rest="10"><i data-icon="target"></i>专注<span>50 / 10</span></button>
+            <button type="button" data-work="30" data-rest="5"><i data-icon="cup"></i>短休<span>30 / 5</span></button>
+            <button type="button" data-focus="legs" data-work="45" data-rest="3"><i data-icon="footsteps"></i>小腿保健<small>踝泵 · 提踵 · 走走</small><span>45 / 3</span></button>
+          </div>
+        </section>
+        <p class="hint">关窗后，小息会在托盘里继续计时</p>
+      </section>
+    </main>
+
+    <dialog id="todayDialog" aria-labelledby="todayTitle">
+      <div class="dialog-head">
+        <h2 id="todayTitle">今日统计</h2>
+        <button type="button" aria-label="关闭统计" data-close><i data-icon="close"></i></button>
+      </div>
+      <section class="summary" id="lastSummary" hidden>
+        <div data-sum-today>
           <h3 data-summary-title></h3>
-          <ul data-summary-apps></ul>
           <p class="sum-keys" data-summary-keys></p>
+          <ul data-summary-apps></ul>
           <div class="sum-git" data-summary-git hidden></div>
         </div>
       </section>
-
-      <section class="panel">
-        <div class="field">
-          <label for="workMinutes">工作间隔</label>
-          <div class="stepper">
-            <button type="button" data-field="workMinutes" data-delta="-5">−</button>
-            <input id="workMinutes" type="number" min="1" max="180" value="45" />
-            <span>分钟</span>
-            <button type="button" data-field="workMinutes" data-delta="5">+</button>
-          </div>
-        </div>
-        <div class="field">
-          <label for="restMinutes">休息时长</label>
-          <div class="stepper">
-            <button type="button" data-field="restMinutes" data-delta="-1">−</button>
-            <input id="restMinutes" type="number" min="1" max="60" value="10" />
-            <span>分钟</span>
-            <button type="button" data-field="restMinutes" data-delta="1">+</button>
-          </div>
-        </div>
-        <div class="presets" id="presets">
-          <button type="button" data-work="45" data-rest="10">课间 45 / 10</button>
-          <button type="button" data-work="25" data-rest="5">番茄 25 / 5</button>
-          <button type="button" data-work="50" data-rest="10">专注 50 / 10</button>
-          <button type="button" data-work="30" data-rest="5">短休 30 / 5</button>
-        </div>
-      </section>
-
-      <div class="row-btns">
-        <button type="button" class="ghost" id="reset">重置</button>
-        <button type="button" class="ghost" id="pause">暂停</button>
+    </dialog>
+    <dialog id="settingsMask" aria-labelledby="settingsTitle">
+      <div class="dialog-head">
+        <h2 id="settingsTitle">设置</h2>
+        <button type="button" id="closeSettings" data-close aria-label="关闭设置"><i data-icon="close"></i></button>
       </div>
-      <p class="hint">关窗进托盘，计时继续。坐姿检测在本机完成，画面不上传。</p>
-      <div class="posture-preview-mask" id="posturePreviewMask" hidden></div>
-      <div class="settings-mask" id="settingsMask" hidden>
-        <section class="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-          <div class="settings-head">
-            <h2 id="settingsTitle">设置</h2>
-            <button type="button" class="ghost" id="closeSettings">关闭</button>
-          </div>
-          <h3>课间操</h3>
-          <div class="field">
-            <label for="focus">这轮活动</label>
-            <select id="focus" aria-label="这轮课间操活动">
-              <option value="general">通用课间操</option>
-              <option value="pelvis">骨盆前倾</option>
-              <option value="head">头前引</option>
-              <option value="chest">圆肩含胸</option>
-              <option value="neck">颈肩</option>
-              <option value="wrists">手腕</option>
-              <option value="eyes">眼睛</option>
-              <option value="side">身体一侧</option>
-            </select>
-          </div>
-          <p class="posture-note">自己选一项来活动。这不是医疗、康复或矫正，小息也不判断你有没有这种问题。疼、麻、头晕就停。</p>
-          <h3>提醒</h3>
+      <div class="settings-sheet">
+        <div class="field">
+          <label for="focus">休息活动</label>
+          <select id="focus"></select>
+        </div>
+        <p class="settings-note">活动量以舒适为准。若有疼痛、麻木或头晕，请停止跟练。</p>
+        <details id="careSettings">
+          <summary><i data-icon="bell"></i>弹力袜与复查提醒<i data-icon="down"></i></summary>
           <label class="toggle">
-            语音口令
-            <input id="voice" type="checkbox" checked />
+            每日提醒穿戴医用弹力袜
+            <input id="stockings" type="checkbox" role="switch" />
           </label>
-          <label class="toggle">
-            节拍提示音
-            <input id="beat" type="checkbox" checked />
-          </label>
-          <label class="toggle" title="休息结束前不能跳过">
-            严格模式
-            <input id="strict" type="checkbox" />
-          </label>
-          <label class="toggle">
-            工作总结
-            <input id="summary" type="checkbox" checked />
-          </label>
-          <h3>坐姿</h3>
+          <p>压力等级和穿戴时间请与医生确认。</p>
           <div class="field">
-            <label for="postureSensitivity">灵敏度</label>
-            <select id="postureSensitivity" aria-label="坐姿灵敏度">
-              <option value="low">低</option>
-              <option value="normal" selected>中</option>
-              <option value="high">高</option>
-            </select>
+            <label for="checkDate">上次检查日期</label>
+            <input id="checkDate" type="date" />
           </div>
           <div class="field">
-            <label for="postureDistance" title="和校准时的坐姿比。脸近了这么多才提醒离远一点">距离</label>
-            <select id="postureDistance" aria-label="离屏幕远近">
-              <option value="8">近 8% 就提醒</option>
-              <option value="12" selected>近 12% 默认</option>
-              <option value="25">近 25% 才提醒</option>
-              <option value="40">近 40% 才提醒</option>
-              <option value="100">不提醒</option>
+            <label for="checkInterval">复查间隔</label>
+            <select id="checkInterval">
+              <option value="0">不提醒</option>
+              <option value="6">半年</option>
+              <option value="12">一年</option>
             </select>
           </div>
-          <div class="field">
-            <label for="postureTilt" title="看左右屏幕可调大。180° 表示左右转头都不提醒歪头">歪头</label>
-            <select id="postureTilt" aria-label="歪头允许范围">
-              <option value="12">12° 默认</option>
-              <option value="30">30°</option>
-              <option value="45">45°</option>
-              <option value="90">90°</option>
-              <option value="180">180° 不限制</option>
-            </select>
-          </div>
-          <label class="field posture-sens" id="postureCameraWrap" hidden>
-            摄像头
-            <select id="postureCamera" aria-label="摄像头">
-              <option value="">自动</option>
-            </select>
-          </label>
-        </section>
+          <p id="checkStatus" role="status"></p>
+          <p>仅在本机保存。主窗口和全屏休息页会显示文字提醒，确认后当天不再提示。</p>
+        </details>
+        <h3>声音与偏好</h3>
+        <label class="toggle"><i data-icon="voice"></i>语音口令<input id="voice" type="checkbox" role="switch" checked /></label>
+        <label class="toggle"><i data-icon="beat"></i>节拍提示音<input id="beat" type="checkbox" role="switch" checked /></label>
+        <label class="toggle"><i data-icon="lock"></i>严格模式<small>休息时不能跳过</small><input id="strict" type="checkbox" role="switch" /></label>
+        <label class="toggle"><i data-icon="chart"></i>工作总结<input id="summary" type="checkbox" role="switch" checked /></label>
       </div>
-    </div>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

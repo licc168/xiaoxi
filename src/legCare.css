@@ -1,0 +1,33 @@
+.care-notice:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: #fff6d9;
+  color: #694b12;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-line;
+  z-index: 2;
+}
+
+.care-notice button {
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 4px 9px;
+  border: 1px solid #d5c18c;
+  border-radius: 8px;
+  color: inherit;
+  background: #fffaf0;
+}
+
+.care-notice button:hover { background: #ffedb8; border-color: #9b7329; }
+@media (prefers-color-scheme: dark) {
+  .care-notice:not([hidden]) { background: #43371f; color: #ffe4a9; }
+  .care-notice button { background: #564529; border-color: #8f7e53; }
+  .care-notice button:hover { background: #755824; }
+}

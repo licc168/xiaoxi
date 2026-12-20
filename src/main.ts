@@ -1,56 +1,52 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { FIGURE_HTML } from "./figure";
-import { formatClock, normalizeFocus } from "./exercises";
+import { renderIcons } from "./icons";
+import { FOCUSES, formatClock, normalizeFocus, routineFor } from "./exercises";
+import { mountCareReminders } from "./legCare";
+import "./legCare.css";
 import { playBell, speak, unlockAudio } from "./audio";
-import { fillSummaries } from "./summary";
-import { PostureSession } from "./posture/session";
+import { mountSummary, setupDialog } from "./summary";
 import type { Settings, TimerSnapshot } from "./types";
 
 const CIRC = 2 * Math.PI * 54;
 
-const mascot = document.querySelector("#mascot") as HTMLElement;
-mascot.innerHTML = FIGURE_HTML;
+renderIcons();
 
 const timeEl = document.querySelector("#time") as HTMLElement;
 const phaseEl = document.querySelector("#phase") as HTMLElement;
 const progEl = document.querySelector("#prog") as SVGCircleElement;
 const ringEl = document.querySelector("#ring") as HTMLElement;
 const toggleBtn = document.querySelector("#toggle") as HTMLButtonElement;
-const pauseBtn = document.querySelector("#pause") as HTMLButtonElement;
+const toggleText = toggleBtn.querySelector("span")!;
+const upNext = document.querySelector("#upNext") as HTMLElement;
+const todayDialog = document.querySelector("#todayDialog") as HTMLDialogElement;
 const workInput = document.querySelector("#workMinutes") as HTMLInputElement;
 const restInput = document.querySelector("#restMinutes") as HTMLInputElement;
 const voiceInput = document.querySelector("#voice") as HTMLInputElement;
 const beatInput = document.querySelector("#beat") as HTMLInputElement;
 const strictInput = document.querySelector("#strict") as HTMLInputElement;
 const summaryInput = document.querySelector("#summary") as HTMLInputElement;
-const postureInput = document.querySelector("#posture") as HTMLInputElement;
-const lastSummaryEl = document.querySelector("#lastSummary") as HTMLElement;
-const posturePanel = document.querySelector("#posturePanel") as HTMLElement;
-const appEl = document.querySelector(".app") as HTMLElement;
-const postureCam = document.querySelector("#postureCam") as HTMLElement;
-const posturePreviewMask = document.querySelector("#posturePreviewMask") as HTMLElement;
-const settingsMask = document.querySelector("#settingsMask") as HTMLElement;
+const updateSummary = mountSummary(document.querySelector("#lastSummary") as HTMLElement);
+const settingsMask = document.querySelector("#settingsMask") as HTMLDialogElement;
 const focusInput = document.querySelector("#focus") as HTMLSelectElement;
 const focusMain = document.querySelector("#focusMain") as HTMLSelectElement;
+const legPlan = document.querySelector("#legPlan") as HTMLElement;
+const careSettings = document.querySelector("#careSettings") as HTMLDetailsElement;
 
-const posture = new PostureSession({
-  app: appEl,
-  video: document.querySelector("#postureVideo") as HTMLVideoElement,
-  canvas: document.querySelector("#postureCanvas") as HTMLCanvasElement,
-  status: document.querySelector("#postureStatus") as HTMLElement,
-  chips: document.querySelector("#postureChips") as HTMLElement,
-  calibrate: document.querySelector("#postureCalibrate") as HTMLButtonElement,
-  sensitivity: document.querySelector("#postureSensitivity") as HTMLSelectElement,
-  tilt: document.querySelector("#postureTilt") as HTMLSelectElement,
-  distance: document.querySelector("#postureDistance") as HTMLSelectElement,
-  camera: document.querySelector("#postureCamera") as HTMLSelectElement,
-});
+for (const { id, label } of FOCUSES) {
+  focusMain.add(new Option(label, id));
+  focusInput.add(new Option(label, id));
+}
+for (const exercise of routineFor("legs")) {
+  const step = document.createElement("li");
+  step.textContent = exercise.name;
+  legPlan.querySelector("ol")!.append(step);
+}
+mountCareReminders();
 
 let snap: TimerSnapshot | null = null;
 let saving = false;
-let postureStarting = false;
-let postureStartFailed = false;
+let pendingSettings: Settings | null = null;
 
 function settingsFromForm(): Settings {
   return {
@@ -60,116 +56,70 @@ function settingsFromForm(): Settings {
     beat: beatInput.checked,
     strict: strictInput.checked,
     summary: summaryInput.checked,
-    posture: postureInput.checked,
     focus: normalizeFocus(focusInput.value),
   };
 }
 
 function clamp(n: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, n));
+  return Math.min(max, Math.max(min, Math.round(n)));
 }
 
 function applyForm(s: Settings) {
-  workInput.value = String(s.workMinutes);
-  restInput.value = String(s.restMinutes);
+  if (document.activeElement !== workInput) workInput.value = String(s.workMinutes);
+  if (document.activeElement !== restInput) restInput.value = String(s.restMinutes);
   voiceInput.checked = s.voice;
   beatInput.checked = s.beat;
   strictInput.checked = s.strict;
   summaryInput.checked = s.summary;
-  postureInput.checked = s.posture;
   const focus = normalizeFocus(s.focus);
   focusInput.value = focus;
   focusMain.value = focus;
+  legPlan.hidden = focus !== "legs";
   document.querySelectorAll("#presets button").forEach((btn) => {
     const b = btn as HTMLButtonElement;
-    b.classList.toggle(
-      "active",
-      Number(b.dataset.work) === s.workMinutes && Number(b.dataset.rest) === s.restMinutes,
-    );
+    const active = Number(b.dataset.work) === s.workMinutes && Number(b.dataset.rest) === s.restMinutes
+      && (!b.dataset.focus || b.dataset.focus === focus);
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-pressed", String(active));
   });
-}
-
-function restBlocksPosture(next: TimerSnapshot): boolean {
-  return next.phase === "rest" && !next.paused;
-}
-
-async function syncPosture(next: TimerSnapshot) {
-  const enabled = next.settings.posture;
-  posturePanel.hidden = !enabled;
-  appEl.classList.toggle("has-posture", enabled);
-  posture.setAlerts(next.settings.voice, next.settings.beat);
-
-  if (!enabled) {
-    posture.stop();
-    setPreviewOpen(false);
-    postureStartFailed = false;
-    return;
-  }
-  if (restBlocksPosture(next)) {
-    posture.stop();
-    setPreviewOpen(false);
-    const status = document.querySelector("#postureStatus") as HTMLElement;
-    const calibrate = document.querySelector("#postureCalibrate") as HTMLButtonElement;
-    status.textContent = "课间操进行中，检测已暂停";
-    status.dataset.tone = "idle";
-    calibrate.disabled = true;
-    return;
-  }
-  (document.querySelector("#postureCalibrate") as HTMLButtonElement).disabled = false;
-  if (posture.running || postureStarting || postureStartFailed) return;
-  postureStarting = true;
-  try {
-    await posture.start();
-    if (!snap?.settings.posture || (snap && restBlocksPosture(snap))) {
-      posture.stop();
-    }
-  } catch {
-    postureStartFailed = true;
-  } finally {
-    postureStarting = false;
-  }
 }
 
 function render(next: TimerSnapshot) {
   snap = next;
-  applyForm(next.settings);
+  if (!pendingSettings) applyForm(next.settings);
   timeEl.textContent = formatClock(next.remainingSecs);
   ringEl.classList.toggle("rest", next.phase === "rest");
   const total = Math.max(1, next.totalSecs);
-  const progress = 1 - next.remainingSecs / total;
+  const progress = next.remainingSecs / total;
+  ringEl.classList.toggle("paused", next.paused);
+  ringEl.classList.toggle("long", next.remainingSecs >= 6000);
+  upNext.textContent = next.phase === "rest"
+    ? `专注 ${next.settings.workMinutes} 分钟`
+    : `休息 ${next.settings.restMinutes} 分钟`;
   progEl.style.strokeDasharray = String(CIRC);
   progEl.style.strokeDashoffset = String(CIRC * (1 - progress));
 
-  if (next.phase === "idle") {
-    phaseEl.textContent = "准备开始";
-    toggleBtn.textContent = "开始专注";
-    pauseBtn.disabled = true;
-  } else if (next.paused) {
-    phaseEl.textContent = next.phase === "rest" ? "休息已暂停" : "专注已暂停";
-    toggleBtn.textContent = "继续";
-    pauseBtn.disabled = true;
-  } else if (next.phase === "work") {
-    phaseEl.textContent = "专注中";
-    toggleBtn.textContent = "暂停";
-    pauseBtn.disabled = false;
-  } else {
-    phaseEl.textContent = "课间操进行中";
-    toggleBtn.textContent = "暂停";
-    pauseBtn.disabled = false;
-  }
-  fillSummaries(lastSummaryEl, next.todaySummary);
-  document.querySelector(".app")?.classList.toggle("has-summary", !lastSummaryEl.hidden);
-  void syncPosture(next);
+  const idle = next.phase === "idle";
+  const resting = next.phase === "rest";
+  const phase = idle ? "准备开始" : (resting ? "休息" : "专注") + (next.paused ? "已暂停" : "中");
+  if (phaseEl.textContent !== phase) phaseEl.textContent = phase;
+  toggleText.textContent = idle ? "开始专注" : next.paused ? "继续" : "暂停";
+  toggleBtn.classList.toggle("running", !idle && !next.paused);
+
+  updateSummary(next.settings.summary ? next.todaySummary : null);
 }
 
+// Keep rapid stepper clicks while a previous IPC save is still in flight.
 async function persist() {
+  pendingSettings = settingsFromForm();
   if (saving) return;
   saving = true;
   try {
-    const next = await invoke<TimerSnapshot>("save_settings", {
-      settings: settingsFromForm(),
-    });
-    render(next);
+    while (pendingSettings) {
+      const settings: Settings = pendingSettings;
+      pendingSettings = null;
+      render(await invoke<TimerSnapshot>("save_settings", { settings }));
+    }
   } finally {
     saving = false;
   }
@@ -192,7 +142,11 @@ document.querySelectorAll(".stepper button").forEach((btn) => {
 });
 
 [workInput, restInput].forEach((input) => {
-  input.addEventListener("change", () => void persist());
+  input.addEventListener("change", () => {
+    const settings = settingsFromForm();
+    input.value = String(input === workInput ? settings.workMinutes : settings.restMinutes);
+    void persist();
+  });
 });
 [voiceInput, beatInput, strictInput, summaryInput].forEach((input) => {
   input.addEventListener("change", () => void persist());
@@ -208,53 +162,12 @@ function onFocusChange(event: Event) {
 focusInput.addEventListener("change", onFocusChange);
 focusMain.addEventListener("change", onFocusChange);
 
-postureInput.addEventListener("change", () => {
-  postureStartFailed = false;
-  void persist();
-});
-
-function setSettingsOpen(open: boolean): void {
-  settingsMask.hidden = !open;
-}
-
-document.querySelector("#openSettings")?.addEventListener("click", () => {
-  setSettingsOpen(true);
-});
-
-document.querySelector("#closeSettings")?.addEventListener("click", () => {
-  setSettingsOpen(false);
-});
-
-settingsMask.addEventListener("click", (event) => {
-  if (event.target === settingsMask) setSettingsOpen(false);
-});
-
-function setPreviewOpen(open: boolean): void {
-  appEl.classList.toggle("posture-preview-open", open);
-  posturePreviewMask.hidden = !open;
-  postureCam.setAttribute("aria-expanded", String(open));
-  postureCam.title = open ? "点击缩小" : "点击放大";
-}
-
-postureCam.addEventListener("click", () => {
-  const open = appEl.classList.contains("posture-preview-open");
-  if (!open && !postureCam.classList.contains("has-video")) return;
-  setPreviewOpen(!open);
-});
-
-postureCam.addEventListener("keydown", (event) => {
-  if (event.code !== "Enter" && event.code !== "Space") return;
-  event.preventDefault();
-  postureCam.click();
-});
-
-posturePreviewMask.addEventListener("click", () => setPreviewOpen(false));
-
-document.querySelector("#postureCalibrate")?.addEventListener("click", () => {
-  postureStartFailed = false;
-  void posture.calibrate().catch(() => {
-    postureStartFailed = true;
-  });
+setupDialog(settingsMask);
+document.querySelector("#openSettings")?.addEventListener("click", () => settingsMask.showModal());
+document.querySelector("#openCare")?.addEventListener("click", () => {
+  careSettings.open = true;
+  settingsMask.showModal();
+  careSettings.querySelector("summary")?.focus();
 });
 
 document.querySelector("#presets")?.addEventListener("click", (e) => {
@@ -262,23 +175,16 @@ document.querySelector("#presets")?.addEventListener("click", (e) => {
   if (!btn) return;
   workInput.value = btn.dataset.work ?? "45";
   restInput.value = btn.dataset.rest ?? "10";
+  if (btn.dataset.focus) focusInput.value = normalizeFocus(btn.dataset.focus);
   void persist();
 });
 
 toggleBtn.addEventListener("click", async () => {
   await unlockAudio();
-  if (!snap || snap.phase === "idle") {
+  if (!snap || snap.phase === "idle" || snap.paused) {
     render(await invoke<TimerSnapshot>("start"));
     return;
   }
-  if (snap.paused) {
-    render(await invoke<TimerSnapshot>("start"));
-    return;
-  }
-  render(await invoke<TimerSnapshot>("pause"));
-});
-
-pauseBtn.addEventListener("click", async () => {
   render(await invoke<TimerSnapshot>("pause"));
 });
 
@@ -297,16 +203,7 @@ document.querySelector("#preview")?.addEventListener("click", async () => {
 });
 
 window.addEventListener("keydown", (e) => {
-  if (e.code === "Escape" && !settingsMask.hidden) {
-    e.preventDefault();
-    setSettingsOpen(false);
-    return;
-  }
-  if (e.code === "Escape" && appEl.classList.contains("posture-preview-open")) {
-    e.preventDefault();
-    setPreviewOpen(false);
-    return;
-  }
+  if (settingsMask.open || todayDialog.open) return;
   if (e.code === "Space" && e.target === document.body) {
     e.preventDefault();
     toggleBtn.click();
@@ -322,7 +219,7 @@ await listen<TimerSnapshot>("timer-tick", (event) => {
 await listen<TimerSnapshot>("rest-begin", (event) => {
   render(event.payload);
   playBell("start");
-  if (event.payload.settings.voice) {
+  if (event.payload.settings.voice && event.payload.settings.focus !== "legs") {
     speak("休息时间到了，跟我做课间操。");
   }
 });
