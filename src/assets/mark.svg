@@ -1,7 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
-  <rect width="36" height="36" rx="12" fill="#116d5e"/>
-  <circle fill="#ffd38a" cx="23" cy="11" r="4"/>
-  <path fill="#d7f5df" d="M4 22Q9 18 13 10q5 10 14 13-12-3-23-1Z"/>
-  <path fill="#91dbc0" d="M16 20q7-2 11-6l5 7-9 1Z"/>
-  <path d="M8 25q4-1 10 0t10 0m-15 3q7 1 10 0" stroke="#d7f5df" fill="none" stroke-linecap="round" stroke-width="1.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 824 824">
+  <defs>
+    <path id="tile" d="M294 0h236c93 0 142 0 189 25 34 18 62 46 80 80 25 47 25 96 25 189v236c0 93 0 142-25 189a194 194 0 0 1-80 80c-47 25-96 25-189 25H294c-93 0-142 0-189-25a194 194 0 0 1-80-80C0 672 0 623 0 530V294c0-93 0-142 25-189a194 194 0 0 1 80-80C152 0 201 0 294 0Z"/>
+    <linearGradient id="jade" x1=".3" y1="0" x2=".65" y2="1">
+      <stop stop-color="#29ab90"/><stop offset=".53" stop-color="#098174"/><stop offset="1" stop-color="#034754"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".66" cy=".29" r=".48">
+      <stop stop-color="#f9df71" stop-opacity=".37"/><stop offset="1" stop-color="#93f6aa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#dcffe9" stop-opacity=".55"/><stop offset=".46" stop-color="#81ffe3" stop-opacity=".08"/><stop offset="1" stop-color="#001e33" stop-opacity=".35"/>
+    </linearGradient>
+    <linearGradient id="sun" x2=".25" y2="1">
+      <stop stop-color="#fff6b1"/><stop offset=".58" stop-color="#ffcf70"/><stop offset="1" stop-color="#ff9e4c"/>
+    </linearGradient>
+    <linearGradient id="ridge" x1=".92" y1=".16" x2=".1" y2=".9">
+      <stop stop-color="#a6f3ca"/><stop offset="1" stop-color="#20a497"/>
+    </linearGradient>
+    <linearGradient id="snow" x1=".3" y1=".08" x2=".54" y2="1">
+      <stop stop-color="#ffffed"/><stop offset="1" stop-color="#cbffeb"/>
+    </linearGradient>
+    <linearGradient id="shade" x1=".52" y1="0" x2=".23" y2="1">
+      <stop stop-color="#fbffe5"/><stop offset="1" stop-color="#7addc3"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2=".18" y2="1">
+      <stop stop-color="#e3fff0"/><stop offset="1" stop-color="#73dfc9"/>
+    </linearGradient>
+  </defs>
+  <use href="#tile" fill="url(#jade)"/>
+  <use href="#tile" fill="url(#light)"/>
+  <use href="#tile" fill="none" stroke="url(#edge)" stroke-width="9"/>
+  <circle cx="528" cy="220" r="98" fill="url(#sun)"/>
+  <path fill="url(#ridge)" d="M297 476c96-9 218-53 298-135 12-13 26-12 37 3 33 47 73 89 111 120 9 8 5 19-8 20-90 5-119 28-221 15Z"/>
+  <path fill="url(#snow)" d="M78 493c95-81 144-154 202-265 8-16 28-17 38-1 71 118 146 201 284 269 11 6 8 19-4 19-179-3-286-55-511-4-12 3-18-10-9-18Z"/>
+  <path fill="url(#shade)" d="M300 217q11 0 18 10c71 118 146 201 284 269 11 6 8 19-4 19-96-2-174-18-260-25 38-94-20-202-38-273Z"/>
+  <path fill="none" stroke="url(#lake)" stroke-linecap="round" stroke-width="41" d="M181 576c163-49 286 51 466 0M293 660c73-4 148 31 238 7"/>
 </svg>

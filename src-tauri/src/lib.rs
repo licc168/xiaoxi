@@ -506,8 +506,14 @@ pub fn run() {
             let quit = MenuItem::with_id(app, "quit", "退出小息", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &rest, &quit])?;
 
-            let _tray = TrayIconBuilder::new()
-                .icon(app.default_window_icon().unwrap().clone())
+            #[cfg(target_os = "macos")]
+            let tray = TrayIconBuilder::new()
+                .icon(tauri::include_image!("icons/tray.png"))
+                .icon_as_template(true);
+            #[cfg(not(target_os = "macos"))]
+            let tray = TrayIconBuilder::new().icon(app.default_window_icon().unwrap().clone());
+
+            let _tray = tray
                 .tooltip("小息 · 工间操")
                 .menu(&menu)
                 .show_menu_on_left_click(false)

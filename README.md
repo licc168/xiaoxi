@@ -52,6 +52,8 @@ npm install
 npm run tauri dev
 ```
 
+修改应用图标 `src/assets/mark.svg` 或 macOS 菜单栏图标 `src-tauri/icons/tray.svg` 后，运行 `npm run icons` 重新生成桌面图标。
+
 打包：
 
 ```bash
