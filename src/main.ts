@@ -6,6 +6,7 @@ import { mountCareReminders } from "./legCare";
 import "./legCare.css";
 import { playBell, speak, unlockAudio } from "./audio";
 import { mountSummary, setupDialog } from "./summary";
+import { mountUpdates } from "./updates";
 import type { Settings, TimerSnapshot } from "./types";
 
 const CIRC = 2 * Math.PI * 54;
@@ -19,7 +20,6 @@ const ringEl = document.querySelector("#ring") as HTMLElement;
 const toggleBtn = document.querySelector("#toggle") as HTMLButtonElement;
 const toggleText = toggleBtn.querySelector("span")!;
 const upNext = document.querySelector("#upNext") as HTMLElement;
-const todayDialog = document.querySelector("#todayDialog") as HTMLDialogElement;
 const workInput = document.querySelector("#workMinutes") as HTMLInputElement;
 const restInput = document.querySelector("#restMinutes") as HTMLInputElement;
 const voiceInput = document.querySelector("#voice") as HTMLInputElement;
@@ -43,6 +43,7 @@ for (const exercise of routineFor("legs")) {
   legPlan.querySelector("ol")!.append(step);
 }
 mountCareReminders();
+mountUpdates();
 
 let snap: TimerSnapshot | null = null;
 let saving = false;
@@ -203,7 +204,7 @@ document.querySelector("#preview")?.addEventListener("click", async () => {
 });
 
 window.addEventListener("keydown", (e) => {
-  if (settingsMask.open || todayDialog.open) return;
+  if (document.querySelector("dialog[open]")) return;
   if (e.code === "Space" && e.target === document.body) {
     e.preventDefault();
     toggleBtn.click();

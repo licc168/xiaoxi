@@ -1,5 +1,6 @@
 // Shared 24-unit line icons, rendered locally in both windows.
 const paths: Record<string, string> = {
+  update: "M10 3.2a9 9 0 1 0 4 0M12 3v12m-3.6-3.6L12 15l3.6-3.6",
   settings: "M10 3 9.4 5q-1.2.4-2.2 1.3l-2-.4-2 3.5 1.5 1.5v2.3l-1.5 1.5 2 3.5 2-.4q1 .9 2.2 1.3l.6 2h4l.6-2q1.2-.4 2.2-1.3l2 .4 2-3.5-1.5-1.5v-2.3l1.5-1.5-2-3.5-2 .4q-1-.9-2.2-1.3L14 3ZM15.4 12a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 0 1 6.8 0Z",
   chart: "M4 20v-7h3v7zm6.5 0V4h3v16zm6.5 0V9h3v11z",
   play: "M6.5 4.5q0-1.6 1.5-.8l12 7.5q1.2.8 0 1.6L8 20.3q-1.5.8-1.5-.8Z",

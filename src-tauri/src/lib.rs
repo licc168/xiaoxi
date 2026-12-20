@@ -1,6 +1,7 @@
 mod activity;
 mod git;
 mod stats;
+mod update;
 
 use activity::{ActivityTracker, WorkSummary};
 use stats::DailyLedger;
@@ -458,6 +459,7 @@ fn rest_now_from_tray(app: &AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(update::PendingUpdate::default())
         .setup(|app| {
             let settings = load_settings(&app.handle());
             let daily = DailyLedger::load(&app.handle());
@@ -574,7 +576,10 @@ pub fn run() {
             pause,
             reset,
             rest_now,
-            skip_rest
+            skip_rest,
+            update::check_update,
+            update::download_update,
+            update::install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

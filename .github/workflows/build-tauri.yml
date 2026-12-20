@@ -45,6 +45,13 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Verify release version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          version=$(node -p 'require("./src-tauri/tauri.conf.json").version')
+          [[ "$GITHUB_REF_NAME" == "v$version" ]] || { echo "Expected tag v$version"; exit 1; }
+
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -92,3 +99,23 @@ jobs:
           name: ${{ matrix.artifact-name }}
           path: ${{ matrix.artifact-path }}
           if-no-files-found: error
+
+  checksums:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish checksums for in-app downloads
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for suffix in aarch64.dmg x64.dmg x64-setup.exe; do
+            asset="xiaoxi_${GITHUB_REF_NAME#v}_$suffix"
+            gh release download "$GITHUB_REF_NAME" --pattern "$asset"
+            sha256sum "$asset" | cut -d ' ' -f 1 > "$asset.sha256"
+          done
+          gh release upload "$GITHUB_REF_NAME" ./*.sha256 --clobber

@@ -16,6 +16,9 @@
           <button type="button" id="openSummary" aria-haspopup="dialog" hidden>
             <i data-icon="chart"></i><span></span>
           </button>
+          <button type="button" id="openUpdate" aria-haspopup="dialog" aria-label="检查更新" title="检查更新">
+            <i data-icon="update"></i>
+          </button>
           <button type="button" id="openSettings" aria-haspopup="dialog">
             <i data-icon="settings"></i>设置
           </button>
@@ -90,6 +93,22 @@
       </section>
     </main>
 
+    <dialog id="updateDialog" aria-labelledby="updateTitle">
+      <div class="dialog-head">
+        <h2 id="updateTitle">软件更新</h2>
+        <button type="button" aria-label="关闭软件更新" data-close><i data-icon="close"></i></button>
+      </div>
+      <section class="update-content">
+        <img width="60" height="60" src="/src/assets/mark.svg" alt="" />
+        <p id="updateVersion"></p>
+        <h3 id="updateStatus" role="status">正在检查更新…</h3>
+        <progress id="updateProgress" max="100" aria-label="下载进度" hidden></progress>
+        <p id="updateDetail"></p>
+        <button type="button" class="primary" id="updateAction">检查更新</button>
+        <button type="button" class="update-release" id="openRelease">查看 GitHub 发布页</button>
+        <p id="releaseError" role="alert" hidden>未能打开浏览器，请稍后重试。</p>
+      </section>
+    </dialog>
     <dialog id="todayDialog" aria-labelledby="todayTitle">
       <div class="dialog-head">
         <h2 id="todayTitle">今日统计</h2>
